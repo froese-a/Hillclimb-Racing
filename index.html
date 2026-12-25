@@ -2,12 +2,12 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Kraxelkiste</title>
-<meta name="claude:search" content="Kraxelkiste ist ein 2D-Fahrspiel mit Hügeln und Federungsphysik: Gas und Bremse, Sprit, Kronkorken sammeln, Fahrzeuge kaufen, Teile tunen und Strecken freischalten. Gesteuert wird mit zwei Pedalen auf dem Touchscreen oder mit den Pfeiltasten. Bunter Plakatstil mit einem Dachs am Steuer. Hill driving game, Rennspiel, Physikspiel.">
+<title>Gerda gibt Gas</title>
+<meta name="claude:search" content="Gerda gibt Gas ist ein 2D-Fahrspiel mit Hügeln und Federungsphysik: Gas und Bremse, Sprit, Kronkorken sammeln, Autos vom Kleinwagen bis zum Sportwagen kaufen, Teile tunen und Strecken freischalten. Gesteuert wird mit zwei Pedalen auf dem Touchscreen oder mit den Pfeiltasten. Am Steuer sitzt Gerda, eine rasante Dame mit Turmfrisur und Riesenbrille, in bunten, gezeichneten Landschaften. Hill driving game, Rennspiel, Physikspiel.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#2a1c33">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap">
+<meta name="theme-color" content="#16323f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
 
 <main id="menue">
   <header>
-    <h1>Kraxelkiste</h1>
+    <h1>Gerda gibt Gas</h1>
     <p class="konto"><canvas width="66" height="66" class="korken"></canvas><b id="konto">0</b><span class="nur-leser">Kronkorken</span></p>
     <button id="ton" class="rund" aria-label="Ton"></button>
     <claude-share></claude-share>
@@ -42,12 +42,13 @@
 </section>
 
 <section id="karte" hidden role="dialog" aria-modal="true" aria-labelledby="kTitel"><div>
-  <h2 id="kTitel"></h2><div id="kText"></div>
+  <div class="kopf"><canvas id="kGerda" width="220" height="220"></canvas><div><h2 id="kTitel"></h2><p id="kSpruch"></p></div></div><div id="kText"></div>
   <button id="kWeiter" class="gross"></button><button id="kMenue" class="leise">Zur Werkstatt</button>
 </div></section>
 
 <script src="js/daten.js"></script>
 <script src="js/physik.js"></script>
+<script src="js/autos.js"></script>
 <script src="js/bild.js"></script>
 <script src="js/ton.js"></script>
 <script src="js/stand.js"></script>

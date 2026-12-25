@@ -1,10 +1,13 @@
 // Spielstand: liegt im Browser und, wenn das Spiel als Claude-Artifact läuft, zusätzlich privat im Konto des Spielers.
 (() => {
   const KK = (globalThis.KK ||= {}), NAME = 'kraxelkiste.v1';
-  const neu = () => ({ v: 1, konto: 0, gesamt: 0, zug: 0, fz: 'kiste', strecke: 'alm', ton: true, fahrzeuge: { kiste: {} }, strecken: { alm: { rekord: 0, etappe: 0 } }, auftrag: { stufen: {}, aktiv: ['weit', 'korken', 'kannen'] } });
-  const ok = (s) => s && s.v === 1 && Number.isFinite(s.konto) && s.fahrzeuge?.kiste && s.strecken?.alm && s.auftrag?.aktiv?.length === 3 && s.fahrzeuge[s.fz] && s.strecken[s.strecke];
+  const neu = () => ({ v: 2, konto: 0, gesamt: 0, zug: 0, fz: 'klein', strecke: 'alm', ton: true, fahrzeuge: { klein: {} }, strecken: { alm: { rekord: 0, etappe: 0 } }, auftrag: { stufen: {}, aktiv: ['weit', 'korken', 'kannen'] } });
+  // Stände aus der ersten Version (Kraxelkiste) übernehmen: jedes alte Fahrzeug wird zum Auto derselben Preisklasse
+  const UMZUG = { kiste: 'klein', roller: 'kombi', trudl: 'transporter', wanne: 'pickup', kaefer: 'gelaende', sofa: 'sport' };
+  const heben = (s) => { if (s?.v === 1 && s.fahrzeuge) { s.fahrzeuge = Object.fromEntries(Object.entries(s.fahrzeuge).map(([k, v]) => [UMZUG[k] || k, v])); s.fz = UMZUG[s.fz] || s.fz; s.v = 2; } return s; };
+  const ok = (s) => s && s.v === 2 && Number.isFinite(s.konto) && s.fahrzeuge?.klein && s.strecken?.alm && s.auftrag?.aktiv?.length === 3 && s.fahrzeuge[s.fz] && s.strecken[s.strecke];
   let doc = null, offen = false, laeuft = false;
-  const lies = () => { try { const s = JSON.parse(localStorage.getItem(NAME)); return ok(s) ? s : null; } catch { return null; } };
+  const lies = () => { try { const s = heben(JSON.parse(localStorage.getItem(NAME))); return ok(s) ? s : null; } catch { return null; } };
   const S = (KK.Stand = { d: lies() || neu(),
     // zug zählt jede Änderung mit; der weiter gespielte Stand gewinnt beim Abgleich
     sichern() { S.d.zug++; try { localStorage.setItem(NAME, JSON.stringify(S.d)); } catch {} offen = true; schiebe(); },
@@ -15,7 +18,7 @@
         const id = await user.id(); if (!id) return;
         const ref = db.doc(`data/users/${id}/spielstand`), snap = await ref.get();
         if (snap.metadata?.fromCache) return;
-        const fern = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null;
+        const fern = snap.exists ? heben(JSON.parse(JSON.stringify(snap.data()))) : null;
         doc = ref;
         if (ok(fern) && fern.zug > S.d.zug) { S.d = fern; try { localStorage.setItem(NAME, JSON.stringify(fern)); } catch {} neuGeladen(); }
         else if (S.d.zug > (fern?.zug || 0)) { offen = true; schiebe(); }
