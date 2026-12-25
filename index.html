@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kraxelkiste</title>
+<meta name="claude:search" content="Kraxelkiste ist ein 2D-Fahrspiel mit Hügeln und Federungsphysik: Gas und Bremse, Sprit, Kronkorken sammeln, Fahrzeuge kaufen, Teile tunen und Strecken freischalten. Gesteuert wird mit zwei Pedalen auf dem Touchscreen oder mit den Pfeiltasten. Bunter Plakatstil mit einem Dachs am Steuer. Hill driving game, Rennspiel, Physikspiel.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a1c33">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="bild" aria-label="Spielfeld"></canvas>
+
+<main id="menue">
+  <header>
+    <h1>Kraxelkiste</h1>
+    <p class="konto"><canvas width="66" height="66" class="korken"></canvas><b id="konto">0</b><span class="nur-leser">Kronkorken</span></p>
+    <button id="ton" class="rund" aria-label="Ton"></button>
+    <claude-share></claude-share>
+  </header>
+  <section id="buehne" aria-live="polite">
+    <div><h2 id="fzName"></h2><p id="fzInfo"></p></div>
+  </section>
+  <section id="tafel">
+    <nav role="tablist" id="reiter"></nav>
+    <div id="inhalt"></div>
+    <button id="los" class="gross">Losfahren</button>
+  </section>
+</main>
+
+<section id="hud" hidden>
+  <div class="oben">
+    <div class="tank"><i id="sprit"></i><span id="spritText">Sprit</span></div>
+    <button id="pause" class="rund" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg></button>
+  </div>
+  <div class="werte"><b id="weite">0 m</b><span id="etappe"></span><b class="k"><canvas width="66" height="66" class="korken"></canvas><span id="lauf">0</span></b></div>
+  <div id="ruf" aria-live="polite"></div>
+  <button id="bremse" class="pedal"><i></i>Bremse</button>
+  <button id="gas" class="pedal"><i></i>Gas</button>
+</section>
+
+<section id="karte" hidden role="dialog" aria-modal="true" aria-labelledby="kTitel"><div>
+  <h2 id="kTitel"></h2><div id="kText"></div>
+  <button id="kWeiter" class="gross"></button><button id="kMenue" class="leise">Zur Werkstatt</button>
+</div></section>
+
+<script src="js/daten.js"></script>
+<script src="js/physik.js"></script>
+<script src="js/bild.js"></script>
+<script src="js/ton.js"></script>
+<script src="js/stand.js"></script>
+<script src="js/spiel.js"></script>
+</body>
+</html>

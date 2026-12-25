@@ -1,0 +1,155 @@
+// Ablauf: Werkstatt, Fahrt, Eingabe, Anzeige
+{
+  const { FAHRZEUGE, STRECKEN, TEILE, AUFTRAEGE, Fahrt, Gelaende, Stand, Ton } = KK;
+  const $ = (id) => document.getElementById(id), zahl = (n) => Math.round(n).toLocaleString('de-DE');
+  const finde = (l, id) => l.find((e) => e.id === id), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const bild = $('bild'), c = bild.getContext('2d');
+  let w = 0, h = 0, modus = 'menue', reiter = 'strecken', vorschau = Stand.d.fz, fahrt, kam, staub = [], gas = false, bremse = false, uhr = 0, rest = 0, letzte = 0, kette = 0, ketteZeit = 0, gebucht = 0, etappeStart = 0, etappen = 0, erledigt = [], wackel = 0;
+
+  // --- Bildfläche und Kamera
+  const groesse = () => { const r = Math.min(2, devicePixelRatio || 1); w = innerWidth; h = innerHeight; bild.width = w * r; bild.height = h * r; c.setTransform(r, 0, 0, r, 0, 0); };
+  addEventListener('resize', groesse); groesse();
+  const quer = () => w > h && h <= 560;
+  const kamera = (dt) => {
+    const menue = modus === 'menue', q = quer(); let ziel;
+    if (menue) {
+      const t = $('buehne').getBoundingClientRect(), z = Math.min(t.width / 5.4, Math.max(90, t.height - $('fzName').parentElement.offsetHeight - 12) / 2.35, 120);
+      ziel = { x: fahrt.x, y: fahrt.y - 0.75, z, ax: (t.left + t.width / 2) / w, ay: (t.bottom - Math.min(46, t.height * 0.16)) / h };
+      kam = ziel; return;
+    }
+    const v = Math.max(0, fahrt.vx), z = Math.min(w / 12.5, h / (q ? 8.6 : 12), 62) * (1 - Math.min(0.26, v * 0.011));
+    ziel = { x: fahrt.x + Math.min(2.2, v * 0.1), y: fahrt.y, z, ax: q ? 0.36 : 0.32, ay: q ? 0.56 : 0.54 };
+    if (!kam || kam.neu) { kam = ziel; return; }
+    const f = (s) => 1 - Math.exp(-dt * s);
+    kam.x += (ziel.x - kam.x) * f(14); kam.y += (ziel.y - kam.y) * f(9); kam.z += (ziel.z - kam.z) * f(1.6); kam.ax = ziel.ax; kam.ay = ziel.ay;
+  };
+
+  // --- Werkstatt
+  const REITER = [['strecken', 'Strecken'], ['fahrzeuge', 'Fahrzeuge'], ['tuning', 'Tuning'], ['auftraege', 'Aufträge']];
+  const stelleHin = () => { fahrt = new Fahrt(finde(STRECKEN, Stand.d.strecke), finde(FAHRZEUGE, vorschau), Stand.d.fahrzeuge[vorschau]); for (let i = 0; i < 480; i++) fahrt.schritt(1 / 240); fahrt.a = 0; kam = null; staub = []; };
+  const aktive = () => Stand.d.auftrag.aktiv.map((id) => { const a = finde(AUFTRAEGE, id), n = Stand.d.auftrag.stufen[id] || 0, ziel = a.ziel(n); return { ...a, n, soll: ziel, titel: a.text(ziel), lohn: KK.auftragLohn(n) }; });
+  const preis = (p) => (Stand.d.konto >= p ? `Kaufen: ${zahl(p)}` : `Kostet ${zahl(p)}`);
+  const thumb = (el, malen) => { const r = 2, b = 168, u = 100; el.width = b * r; el.height = u * r; const k = el.getContext('2d'); k.scale(r, r); malen(k, b, u); };
+  const puppe = (fz) => ({ fz, a: 0, zeit: 0.4, raeder: fz.raeder.map((q) => ({ ...q, c: 0.08, phi: 0.3 })) });
+
+  const zeigeInhalt = (rollen) => {
+    const d = Stand.d, i = $('inhalt'), alt = i.firstElementChild?.scrollLeft || 0;
+    if (reiter === 'strecken') {
+      i.innerHTML = `<div class="reihe">${STRECKEN.map((s) => { const m = d.strecken[s.id]; return `<button data-strecke="${s.id}" class="${m ? '' : 'zu'} ${d.strecke === s.id ? 'wahl' : ''}" aria-pressed="${d.strecke === s.id}"><canvas></canvas><span>${s.name}</span><small>${s.info}</small><em>${m ? (m.rekord ? `Rekord ${zahl(m.rekord)} m` : 'Noch ohne Rekord') : preis(s.preis)}</em></button>`; }).join('')}</div>`;
+      i.querySelectorAll('canvas').forEach((el, n) => thumb(el, (k, b, u) => KK.zeichneSzene(k, b, u, STRECKEN[n], new Gelaende(STRECKEN[n]), { x: 92, y: new Gelaende(STRECKEN[n]).hoehe(92), z: 9, ax: 0.5, ay: 0.66 }, 1, null, { menue: true })));
+    } else if (reiter === 'fahrzeuge') {
+      i.innerHTML = `<div class="reihe">${FAHRZEUGE.map((f) => { const m = d.fahrzeuge[f.id]; return `<button data-fz="${f.id}" class="${m ? '' : 'zu'} ${vorschau === f.id ? 'wahl' : ''}" aria-pressed="${vorschau === f.id}"><canvas></canvas><span>${f.name}</span><small>Tempo ${Math.round(f.vmax * 3.6)} km/h, Tank ${f.tank} s</small><em>${m ? (d.fz === f.id ? 'Fährst du gerade' : 'Gehört dir') : preis(f.preis)}</em></button>`; }).join('')}</div>`;
+      i.querySelectorAll('canvas').forEach((el, n) => thumb(el, (k, b, u) => { k.fillStyle = ['#bfe8ee', '#ffd9cf', '#d7efc0', '#cfe0fb', '#ffe9a8', '#ffd3e2'][n]; k.fillRect(0, 0, b, u); k.fillStyle = '#2a1c3322'; k.fillRect(0, 84, b, 16); k.translate(b / 2, 57); k.scale(34, 34); KK.zeichneFahrzeug(k, puppe(FAHRZEUGE[n])); }));
+    } else if (reiter === 'tuning') {
+      const f = finde(FAHRZEUGE, d.fz), s = d.fahrzeuge[f.id];
+      i.innerHTML = `<div class="liste">${TEILE.map((t) => { const n = s[t.id] || 0, p = KK.teilPreis(f, t, n), voll = n >= KK.MAX_STUFE; return `<div><div><h3>${t.name}<small>${t.info}</small></h3><div class="stufen" role="img" aria-label="Stufe ${n} von 8">${Array.from({ length: 8 }, (_, q) => `<i class="${q < n ? 'an' : ''}"></i>`).join('')}</div></div><button data-teil="${t.id}" aria-label="${t.name} verbessern" ${voll || d.konto < p ? 'disabled' : ''}>${voll ? 'Fertig' : zahl(p)}</button></div>`; }).join('')}</div>`;
+    } else i.innerHTML = `<div class="liste">${aktive().map((a) => `<div class="auftrag"><div>${a.titel}<small>in einer einzigen Fahrt</small></div><b>+${zahl(a.lohn)}</b></div>`).join('')}</div>`;
+    const reihe = i.querySelector('.reihe'); if (reihe) { reihe.scrollLeft = alt; if (rollen) { const q = reihe.querySelector('.wahl'); if (q) reihe.scrollLeft = q.offsetLeft - reihe.clientWidth / 2 + 84; } }
+  };
+  const zeigeMenue = (rollen) => {
+    const d = Stand.d, f = finde(FAHRZEUGE, vorschau), hat = d.fahrzeuge[vorschau];
+    $('konto').textContent = zahl(d.konto); $('fzName').textContent = f.name; $('fzInfo').textContent = f.info;
+    $('reiter').innerHTML = REITER.map(([id, n]) => `<button role="tab" data-reiter="${id}" aria-selected="${reiter === id}">${n}</button>`).join('');
+    $('ton').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>${d.ton ? '<path d="M17 9q2.5 3 0 6"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`; $('ton').setAttribute('aria-pressed', d.ton);
+    const los = $('los'); los.disabled = !hat && d.konto < f.preis;
+    los.textContent = hat ? 'Losfahren' : los.disabled ? `Noch ${zahl(f.preis - d.konto)} Kronkorken bis zum Kauf` : `${f.name} kaufen: ${zahl(f.preis)}`;
+    zeigeInhalt(rollen);
+  };
+  const oeffneMenue = () => { modus = 'menue'; Ton.stille(); $('hud').hidden = $('karte').hidden = true; $('menue').hidden = false; vorschau = Stand.d.fz; stelleHin(); zeigeMenue(true); };
+  const kaufe = (p) => { if (Stand.d.konto < p) return false; Stand.d.konto -= p; Ton.kauf(); return true; };
+
+  $('menue').addEventListener('click', (e) => {
+    const b = e.target.closest('button'), d = Stand.d; if (!b) return; Ton.start();
+    if (b.dataset.reiter) { reiter = b.dataset.reiter; if (vorschau !== d.fz) { vorschau = d.fz; stelleHin(); } return zeigeMenue(true); }
+    if (b.dataset.strecke) { const s = finde(STRECKEN, b.dataset.strecke); if (!d.strecken[s.id]) { if (!kaufe(s.preis)) return Ton.pieps(170, 0.15, 'square', 0.12); d.strecken[s.id] = { rekord: 0, etappe: 0 }; } d.strecke = s.id; Stand.sichern(); stelleHin(); return zeigeMenue(); }
+    if (b.dataset.fz) { vorschau = b.dataset.fz; if (d.fahrzeuge[vorschau]) { d.fz = vorschau; Stand.sichern(); } stelleHin(); return zeigeMenue(); }
+    if (b.dataset.teil) { const t = finde(TEILE, b.dataset.teil), s = d.fahrzeuge[d.fz], n = s[t.id] || 0; if (n < KK.MAX_STUFE && kaufe(KK.teilPreis(finde(FAHRZEUGE, d.fz), t, n))) { s[t.id] = n + 1; Stand.sichern(); zeigeMenue(); document.querySelector(`[data-teil=${t.id}]`)?.focus({ preventScroll: true }); } return; }
+    if (b.id === 'ton') { d.ton = !d.ton; Ton.setze(d.ton); Stand.sichern(); return zeigeMenue(); }
+    if (b.id === 'los') { if (!d.fahrzeuge[vorschau]) { if (!kaufe(finde(FAHRZEUGE, vorschau).preis)) return; d.fahrzeuge[vorschau] = {}; d.fz = vorschau; Stand.sichern(); return zeigeMenue(); } starte(); }
+  });
+
+  // --- Fahrt
+  const starte = () => {
+    const d = Stand.d; Ton.start(); Ton.setze(d.ton);
+    fahrt = new Fahrt(finde(STRECKEN, d.strecke), finde(FAHRZEUGE, d.fz), d.fahrzeuge[d.fz]);
+    modus = 'fahrt'; kam = null; staub = []; rest = 0; gebucht = 0; etappen = 0; erledigt = []; etappeStart = d.strecken[d.strecke].etappe; gas = bremse = false; pedale();
+    $('menue').hidden = $('karte').hidden = true; $('hud').hidden = false; $('ruf').innerHTML = '';
+    if (!d.gesamt) ruf('Gas rechts, Bremse links. In der Luft drehst du damit.');
+  };
+  const ruf = (t) => { const p = document.createElement('p'); p.textContent = t; $('ruf').append(p); while ($('ruf').children.length > 3) $('ruf').firstChild.remove(); setTimeout(() => p.remove(), 1800); };
+  // Eingesammeltes sofort gutschreiben, damit beim Schließen der Seite nichts verloren geht
+  const buche = (sichern = true) => { const d = Stand.d, s = d.strecken[fahrt.strecke.id], neu = fahrt.korken - gebucht; if (neu <= 0 && fahrt.weite <= s.rekord) return; d.konto += neu; d.gesamt += neu; gebucht = fahrt.korken; s.rekord = Math.max(s.rekord, Math.floor(fahrt.weite)); if (sichern) Stand.sichern(); };
+  const ereignis = (e) => {
+    if (e.typ === 'korken') { kette = uhr - ketteZeit < 0.6 ? kette + 1 : 0; ketteZeit = uhr; Ton.korken(kette); }
+    else if (e.typ === 'kanne') { Ton.kanne(); ruf('Vollgetankt'); }
+    else if (e.typ === 'trick') { Ton.trick(); ruf(`${e.text} +${zahl(e.wert)}`); }
+    else if (e.typ === 'ende') { Ton.stille(); Ton.aus(); }
+  };
+  const pruefe = () => {
+    const d = Stand.d, s = d.strecken[fahrt.strecke.id], n = Math.floor(fahrt.weite / KK.ETAPPE);
+    while (s.etappe < n) { s.etappe++; const l = KK.etappenLohn(fahrt.strecke, s.etappe); fahrt.korken += l; etappen += l; Ton.trick(); ruf(`Etappe ${s.etappe * KK.ETAPPE} m +${zahl(l)}`); buche(); }
+    for (const a of aktive()) if (!erledigt.some((q) => q.id === a.id) && Math.max(fahrt[a.feld], a.feld === 'luft' ? fahrt.luft : 0) >= a.soll) { erledigt.push(a); ruf(`Auftrag geschafft +${zahl(a.lohn)}`); }
+  };
+  const schluss = () => {
+    modus = 'ende'; const d = Stand.d, s = d.strecken[fahrt.strecke.id], alt = rekordStart; buche(false);
+    for (const a of erledigt) { d.konto += a.lohn; d.gesamt += a.lohn; const q = d.auftrag; q.stufen[a.id] = a.n + 1; const frei = AUFTRAEGE.filter((x) => !q.aktiv.includes(x.id)).sort((x, y) => (q.stufen[x.id] || 0) - (q.stufen[y.id] || 0)); q.aktiv[q.aktiv.indexOf(a.id)] = frei[0].id; }
+    Stand.sichern(); const extra = erledigt.reduce((t, a) => t + a.lohn, 0), rek = fahrt.weite > alt && alt > 0;
+    const zeilen = [['Strecke', `${zahl(Math.floor(fahrt.weite))} m`], ['Gesammelt', zahl(fahrt.korken - fahrt.bonus - etappen)], ['Kunststücke', zahl(fahrt.bonus)]]; if (etappen) zeilen.push(['Neue Etappen', zahl(etappen)]); if (extra) zeilen.push(['Aufträge', zahl(extra)]);
+    karte({ sprit: 'Tank leer', kopf: 'Kopf gestoßen', liegt: 'Festgefahren' }[fahrt.ende], `<p>${rek ? '' : `Rekord auf ${fahrt.strecke.name}: ${zahl(s.rekord)} m`}</p>${rek ? `<p class="neu">Neuer Rekord, ${zahl(Math.floor(fahrt.weite) - alt)} m weiter</p>` : ''}<dl>${zeilen.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dt class="summe">Kronkorken</dt><dd class="summe">+${zahl(fahrt.korken + extra)}</dd></dl>`, 'Nochmal fahren');
+  };
+  let rekordStart = 0;
+  const karte = (titel, text, knopf) => { $('kTitel').textContent = titel; $('kText').innerHTML = text; $('kWeiter').textContent = knopf; $('karte').hidden = false; $('kWeiter').focus({ preventScroll: true }); };
+  const pausiere = () => { if (modus !== 'fahrt') return; modus = 'pause'; gas = bremse = false; finger.clear(); tasten.clear(); pedale(); Ton.stille(); buche(); karte('Pause', `<p>${fahrt.strecke.name}, ${zahl(fahrt.weite)} m. Die gesammelten Kronkorken sind schon sicher.</p>`, 'Weiterfahren'); };
+  $('pause').addEventListener('click', pausiere);
+  const weiter = () => { Ton.start(); if (modus === 'pause') { $('karte').hidden = true; modus = 'fahrt'; } else if (modus === 'ende') los(); };
+  const los = () => { starte(); };
+  $('kWeiter').addEventListener('click', weiter); $('kMenue').addEventListener('click', oeffneMenue);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pausiere(); Ton.stille(); } }); addEventListener('blur', pausiere);
+  addEventListener('pagehide', () => { if (modus === 'fahrt') buche(); });
+
+  // --- Eingabe: mehrere Finger gleichzeitig, dazu Tastatur
+  const finger = new Map(), tasten = new Set();
+  const pedale = () => { $('gas').classList.toggle('an', gas); $('bremse').classList.toggle('an', bremse); };
+  const lies = () => { const f = [...finger.values()]; gas = f.includes('gas') || tasten.has('gas'); bremse = f.includes('bremse') || tasten.has('bremse'); pedale(); };
+  // Untere Bildhälfte zählt links als Bremse, rechts als Gas: Daneben tippen geht also nicht
+  const hud = $('hud');
+  hud.addEventListener('pointerdown', (e) => { if (e.target.closest('#pause') || e.clientY < h * 0.4) return; e.preventDefault(); Ton.start(); finger.set(e.pointerId, e.clientX < w / 2 ? 'bremse' : 'gas'); try { hud.setPointerCapture(e.pointerId); } catch {} lies(); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) hud.addEventListener(n, (e) => { finger.delete(e.pointerId); if (modus === 'fahrt') lies(); });
+  for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, (e) => e.preventDefault());
+  hud.addEventListener('touchstart', (e) => { if (!e.target.closest('#pause')) e.preventDefault(); }, { passive: false });
+  const TASTE = { ArrowRight: 'gas', KeyD: 'gas', ArrowUp: 'gas', KeyW: 'gas', ArrowLeft: 'bremse', KeyA: 'bremse', ArrowDown: 'bremse', KeyS: 'bremse' };
+  addEventListener('keydown', (e) => { const t = TASTE[e.code]; if (modus === 'fahrt' && t) { e.preventDefault(); tasten.add(t); lies(); } else if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) modus === 'pause' ? weiter() : pausiere(); });
+  addEventListener('keyup', (e) => { const t = TASTE[e.code]; if (t && tasten.delete(t)) lies(); });
+
+  // --- Bildschleife: feste Physikschritte, Bild so oft wie möglich
+  const DT = 1 / 240;
+  const anzeige = () => {
+    const f = fahrt, n = (Math.floor(f.weite / KK.ETAPPE) + 1) * KK.ETAPPE;
+    $('weite').textContent = `${zahl(Math.floor(f.weite))} m`; $('etappe').textContent = `nächste Fahne ${zahl(n)} m`; $('lauf').textContent = zahl(f.korken);
+    $('sprit').style.transform = `scaleX(${f.sprit})`; $('sprit').parentElement.classList.toggle('leer', f.sprit < 0.25); $('spritText').textContent = f.sprit <= 0 ? 'Tank leer' : f.sprit < 0.25 ? 'Sprit wird knapp' : 'Sprit';
+  };
+  const schritt = (dt) => {
+    uhr += dt;
+    if (modus === 'fahrt') {
+      if (fahrt.zeit === 0) rekordStart = Stand.d.strecken[fahrt.strecke.id].rekord;
+      rest = Math.min(rest + dt, 0.1);
+      while (rest >= DT) { fahrt.schritt(DT, gas, bremse); rest -= DT; }
+      for (const e of fahrt.ereignisse.splice(0)) ereignis(e);
+      if (fahrt.stoss > 4) { Ton.stoss(fahrt.stoss); if (!ruhig) wackel = Math.min(9, fahrt.stoss * 0.8); } fahrt.stoss = 0;
+      const a = fahrt.raeder[0]; if (!fahrt.ende) Ton.motor(Math.min(1.3, Math.abs(a.om * a.r) / fahrt.w.vmax), gas && fahrt.sprit > 0, fahrt.fz.masse);
+      for (const r of fahrt.raeder) if (r.kontakt && (r.schlupf > 1.2 || Math.random() < fahrt.vx * 0.012) && staub.length < 50) { const s = Math.sin(fahrt.a), k = Math.cos(fahrt.a); staub.push({ x: fahrt.x + r.x * k - r.y * s - 0.1, y: fahrt.y + r.x * s + r.y * k - r.r * 0.9, vx: -1 - Math.random() * 1.5, vy: 0.6 + Math.random() * 1.4, r: 0.09 + Math.random() * 0.12, l: 1 }); }
+      if (!fahrt.ende) pruefe(); anzeige();
+      if (fahrt.ende && fahrt.zeit - fahrt.endeZeit > 1.1) schluss();
+    } else if (modus === 'menue') fahrt.zeit += ruhig ? 0 : dt;
+    for (const p of staub) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 2 * dt; p.l -= dt * 1.8; } staub = staub.filter((p) => p.l > 0);
+    kamera(dt); wackel *= Math.exp(-dt * 9);
+  };
+  const male = () => { c.save(); if (wackel > 0.3) c.translate(0, Math.sin(uhr * 55) * wackel); KK.zeichneSzene(c, w, h, fahrt.strecke, fahrt.boden, kam, uhr, fahrt, { menue: modus === 'menue', gas: gas && fahrt.sprit > 0, staub, rekord: rekordStart }); c.restore(); };
+  const bildlauf = (t) => { const dt = Math.min(0.1, (t - letzte) / 1000 || 0); letzte = t; if (modus !== 'pause') { schritt(dt); male(); } else if (dt) male(); requestAnimationFrame(bildlauf); };
+
+  document.querySelectorAll('.korken').forEach((el) => { const k = el.getContext('2d'); k.translate(33, 33); KK.zeichneKorken(k, 29, 0, false); });
+  Ton.an = Stand.d.ton; oeffneMenue(); requestAnimationFrame(bildlauf);
+  Stand.verbinden(() => { if (modus === 'menue') oeffneMenue(); });
+  // Für automatische Tests
+  KK.test = { get fahrt() { return fahrt; }, get modus() { return modus; }, druecke(g, b) { gas = g; bremse = b; pedale(); }, laufe(sek) { for (let i = 0; i < sek * 60; i++) schritt(1 / 60); male(); } };
+}
