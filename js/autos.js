@@ -108,20 +108,37 @@
   };
 
   // --- Räder
+  // [Speichen, Breite, Speichenfarbe, Scheibe, Nabe, grobes Profil]
+  const RAD = {
+    klein: [6, 0.14], kombi: [10, 0.07], transporter: [8, 0.12], pickup: [6, 0.16, , , , true], gelaende: [5, 0.2, , , , true], sport: [5, 0.1, , '#3a4048', '#ffc42e'], standard: [7, 0.12], hell: [12, 0.05, '#ffffff', '#c3ccd4'], grob: [6, 0.18, , , , true], acker: [8, 0.12, '#ffc42e', '#d58a0c', '#fff3dd', true],
+    speichen: [18, 0.03, '#f7fafc', '#2d323b'], gold: [5, 0.16, '#ffd45c', '#8a5c0c', '#fff3bd'], weiss: [5, 0.17, '#ffffff', '#59616e', '#d93a2b'], dunkel: [5, 0.12, '#59616e', '#1b1e24', '#d93a2b'], chrom: [10, 0.1, '#ffffff', '#8d98a6', '#f7fafc'], draht: [14, 0.035, '#ffc42e', '#59616e', '#ffc42e'], neon: [6, 0.08, '#4ff0d0', '#1b1e24', '#ff5da8'],
+  };
   const rad = (c, r, art, winkel) => {
+    const [n, b, speiche = '#dfe5ec', scheibe = '#59616e', nabe = '#aeb8c4', grob] = RAD[art] || RAD.standard, breit = b * r;
     kreis(c, 0, 0, r, '#1b1e24'); kreis(c, 0, 0, r * 0.93, '#2d323b'); kreis(c, 0, 0, r * 0.72, '#14161a');
     c.save(); c.rotate(winkel);
-    const grob = art === 'pickup' || art === 'gelaende';
-    if (grob) for (let i = 0; i < 18; i++) { c.save(); c.rotate((i * TAU) / 18); kasten(c, r - 0.045, -0.04, 0.075, 0.075, 0.015, '#1b1e24'); c.restore(); }
-    kreis(c, 0, 0, r * 0.64, '#8d98a6'); kreis(c, 0, 0, r * 0.58, art === 'sport' ? '#3a4048' : '#59616e');
-    const n = { klein: 6, kombi: 10, transporter: 8, pickup: 6, gelaende: 5, sport: 5 }[art], breit = { klein: 0.14, kombi: 0.07, transporter: 0.12, pickup: 0.16, gelaende: 0.2, sport: 0.1 }[art] * r;
-    for (let i = 0; i < n; i++) linie(c, [[0, 0], [Math.cos((i * TAU) / n) * r * 0.52, Math.sin((i * TAU) / n) * r * 0.52]], '#dfe5ec', breit);
+    if (grob) { const m = Math.round(r * 40); for (let i = 0; i < m; i++) { c.save(); c.rotate((i * TAU) / m); kasten(c, r - 0.045, -0.04, 0.075, 0.075, 0.015, '#1b1e24'); c.restore(); } }
+    kreis(c, 0, 0, r * 0.64, '#8d98a6'); kreis(c, 0, 0, r * 0.58, scheibe);
+    c.beginPath(); for (let i = 0; i < n; i++) { c.moveTo(0, 0); c.lineTo(Math.cos((i * TAU) / n) * r * 0.52, Math.sin((i * TAU) / n) * r * 0.52); } c.strokeStyle = speiche; c.lineWidth = breit; c.lineCap = 'round'; c.stroke();
     c.restore();
     // Glanz bleibt oben stehen, während sich das Rad dreht
     c.beginPath(); c.arc(0, 0, r * 0.61, Math.PI * 1.1, Math.PI * 1.75); c.strokeStyle = '#f7fafd'; c.lineWidth = r * 0.06; c.stroke();
-    kreis(c, 0, 0, r * 0.17, art === 'sport' ? '#ffc42e' : '#aeb8c4'); kreis(c, -r * 0.03, -r * 0.04, r * 0.08, '#f3f6f9');
+    kreis(c, 0, 0, r * 0.17, nabe); kreis(c, -r * 0.03, -r * 0.04, r * 0.08, '#f3f6f9');
     c.beginPath(); c.arc(0, 0, r * 0.86, Math.PI * 1.15, Math.PI * 1.6); c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = r * 0.07; c.stroke();
   };
+  // Kette: konvexe Hülle um die Laufrollen und zwei höher liegende Umlenkräder, die Glieder wandern mit der Drehung
+  const kette = (c, rollen) => {
+    const p = [], erste = rollen[0], letzte = rollen.at(-1), r = erste.r, um = [[erste.x - 0.2, -erste.y - 0.2, r * 0.8], [letzte.x + 0.2, -letzte.y - 0.2, r * 0.8]];
+    for (const [x, y, q] of [...rollen.map((k) => [k.x, -k.y - k.c, k.r]), ...um]) for (let i = 0; i < 14; i++) p.push([x + Math.cos((i * TAU) / 14) * q, y + Math.sin((i * TAU) / 14) * q]);
+    p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const kreuz = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const halb = (l) => { const h = []; for (const q of l) { while (h.length > 1 && kreuz(h.at(-2), h.at(-1), q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
+    const huelle = [...halb(p), ...halb([...p].reverse())], weg = (c) => { huelle.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+    voll(c, '#1f242b', weg);
+    for (const k of rollen) { c.save(); c.translate(k.x, -k.y - k.c); const q = k.r - 0.05; kreis(c, 0, 0, q, '#59616e'); kreis(c, 0, 0, q * 0.8, '#97a3b0'); c.rotate(k.phi); for (let i = 0; i < 5; i++) kreis(c, Math.cos((i * TAU) / 5) * q * 0.52, Math.sin((i * TAU) / 5) * q * 0.52, q * 0.13, '#3a424c'); kreis(c, 0, 0, q * 0.22, '#3a424c'); c.restore(); }
+    for (const [x, y, q] of um) { c.save(); c.translate(x, y); c.rotate(erste.phi); kreis(c, 0, 0, q * 0.72, '#ffc42e'); for (let i = 0; i < 8; i++) kasten(c, q * 0.6, -0.03, 0.08, 0.06, 0.01, '#ffc42e'), c.rotate(TAU / 8); kreis(c, 0, 0, q * 0.3, '#8a5c0c'); c.restore(); }
+    c.lineJoin = 'round'; c.beginPath(); weg(c); c.strokeStyle = '#14171c'; c.lineWidth = 0.11; c.stroke(); c.save(); c.setLineDash([0.085, 0.055]); c.lineCap = 'butt'; c.lineDashOffset = -erste.phi * r; c.beginPath(); weg(c); c.strokeStyle = '#6b7683'; c.lineWidth = 0.07; c.stroke(); c.restore();
+  };
+  const ski = (c, r) => { voll(c, '#d93a2b', (c) => { c.moveTo(-0.5, r); c.lineTo(0.35, r); c.quadraticCurveTo(0.62, r - 0.02, 0.68, r - 0.24); c.quadraticCurveTo(0.5, r - 0.08, 0.3, r - 0.08); c.lineTo(-0.5, r - 0.08); }); linie(c, [[0, r - 0.08], [-0.08, -0.1]], '#23282f', 0.08); };
 
   // --- Karosserien. blech: Umriss, scheiben: Fenster, sitz: [x, Größe] der Fahrerin am Fenster.
   const AUTO = {
@@ -151,54 +168,73 @@
       extra(c) { poly(c, '#22262d', [[-1.8, -0.6], [-1.28, -0.66], [-1.28, -0.58], [-1.78, -0.52]]); linie(c, [[-1.5, -0.56], [-1.44, -0.4]], '#22262d', 0.06); poly(c, '#22262d', [[-0.72, -0.02], [-0.42, -0.08], [-0.5, 0.1], [-0.68, 0.1]]); voll(c, 'rgba(34,38,45,.92)', (c) => { c.moveTo(0.95, -0.27); c.lineTo(1.7, -0.08); c.lineTo(1.72, -0.02); c.lineTo(0.95, -0.17); }); } },
   };
 
+  const laufwerk = (c, f) => {
+    const k = f.fz.kette, id = f.fz.id; if (k) kette(c, f.raeder.slice(k[0], k[1] + 1));
+    f.raeder.forEach((r, i) => { if (k && i <= k[1]) return; c.save(); c.translate(r.x, -r.y - r.c); if (id === 'schneemobil') ski(c, r.r); else rad(c, r.r, f.fz.rad || id, r.phi); c.restore(); });
+  };
+  const zustand = (f) => { const luft = f.raeder.every((r) => !r.kontakt) && f.luftZeit > 0.35; return f.ende ? 'schreck' : luft ? (Math.abs(f.va) > 3 ? 'schreck' : 'jubel') : 'froh'; };
+  // Offene Fahrzeuge: hinterer Teil, ganze Figur mit Armen am Lenker, vorderer Teil
+  const zeichneOffen = (c, f, A, gas, licht, figur) => {
+    const t = f.zeit, [sx, sg, sy] = A.sitz, [lx, ly] = A.lenker, zitter = gas ? Math.sin(t * 70) * 0.008 : Math.sin(t * 28) * 0.004;
+    c.save(); c.rotate(-f.a); if (licht) scheinwerfer(c, A.licht);
+    c.save(); c.translate(0, zitter); if (A.hinten) A.hinten(c, t, gas);
+    c.save(); c.beginPath(); c.rect(sx - 3, sy - 3, 6, 3 + 0.74 * sg); c.clip(); c.translate(sx, sy); c.scale(sg, sg); c.rotate(Math.max(-0.25, Math.min(0.25, (f.va || 0) * 0.07))); KK.zeichneFigur(c, figur, t, zustand(f), 1, gas); c.restore();
+    const F = FIGUR[figur], x = sx - 0.02 * sg, y = sy + 0.44 * sg; linie(c, [[x, y], [(x + lx) / 2 - 0.03, Math.max(y, ly) + 0.1], [lx, ly]], F.stoff[1], 0.13 * sg); kreis(c, lx + 0.02, ly, 0.07 * sg, F.haut[0]);
+    A.vorn(c, t, gas); c.restore(); laufwerk(c, f); if (A.ueber) A.ueber(c, t); c.restore();
+  };
+  const scheinwerfer = (c, [x, y]) => { const g = c.createLinearGradient(x, 0, x + 6, 0); g.addColorStop(0, 'rgba(255,240,180,.5)'); g.addColorStop(1, 'rgba(255,240,180,0)'); poly(c, g, [[x, y - 0.05], [x + 6, y - 0.7], [x + 6, y + 1.5], [x, y + 0.08]]); };
+
   // Fahrzeug zeichnen; f = Fahrt (oder Attrappe). licht: Scheinwerfer an.
   KK.zeichneFahrzeug = (c, f, gas, licht, figur = 'rico') => {
-    const id = f.fz.id, A = AUTO[id], t = f.zeit, [hell, mittel, dunkel] = A.farbe, oben = -Math.max(...A.blech.map((p) => -p[1]));
+    const id = f.fz.id, A = AUTO[id] || KK.PLAN[id];
+    if (A.offen) return zeichneOffen(c, f, A, gas, licht, figur);
+    const t = f.zeit, [hell, mittel, dunkel] = A.farbe, oben = -Math.max(...A.blech.map((p) => -p[1]));
     c.save(); c.rotate(-f.a);
-    if (licht) { const [x, y] = A.licht, g = c.createLinearGradient(x, 0, x + 6, 0); g.addColorStop(0, 'rgba(255,240,180,.5)'); g.addColorStop(1, 'rgba(255,240,180,0)'); poly(c, g, [[x, y - 0.05], [x + 6, y - 0.7], [x + 6, y + 1.5], [x, y + 0.08]]); }
+    if (licht) scheinwerfer(c, A.licht);
     for (const r of f.raeder) { linie(c, [[r.x * 0.9, 0.1], [r.x, -r.y - r.c]], '#23282f', 0.12); }
     const zitter = gas ? Math.sin(t * 70) * 0.008 : Math.sin(t * 28) * 0.004;
     c.save(); c.translate(0, zitter);
-    if (A.hinten) A.hinten(c);
+    if (A.hinten) A.hinten(c, t, gas);
     const umriss = (c) => eckig(c, A.blech);
     // Blech mit Verlauf, Schatten unten, Lichtkante oben
     voll(c, lauf(c, oben, 0.32, hell, mittel, mittel, dunkel), umriss);
     c.save(); c.beginPath(); umriss(c); c.clip();
     if (A.dach) { c.fillStyle = A.dach; c.fillRect(-3, oben - 0.1, 6, 0.17); }
-    voll(c, 'rgba(255,255,255,.28)', (c) => { c.moveTo(-2, A.schulter + 0.03); c.lineTo(2, A.schulter + 0.09); c.lineTo(2, A.schulter + 0.15); c.lineTo(-2, A.schulter + 0.1); });
-    c.fillStyle = 'rgba(10,20,40,.2)'; c.fillRect(-2, A.schweller - 0.1, 4, 1);
+    voll(c, 'rgba(255,255,255,.28)', (c) => { c.moveTo(-3, A.schulter + 0.03); c.lineTo(3, A.schulter + 0.09); c.lineTo(3, A.schulter + 0.15); c.lineTo(-3, A.schulter + 0.1); });
+    c.fillStyle = 'rgba(10,20,40,.2)'; c.fillRect(-3, A.schweller - 0.1, 6, 1);
     if (A.extra && id === 'transporter') A.extra(c);
-    kasten(c, -2, A.schweller, 4, 0.3, 0, '#23282f');
+    kasten(c, -3, A.schweller, 6, 0.3, 0, '#23282f');
     // Radkästen
-    for (const r of f.raeder) { const R = r.r * 1.24, y = -r.y - 0.08; kreis(c, r.x, y, R + 0.045, dunkel); kreis(c, r.x, y, R, '#15181d'); }
+    for (const r of f.fz.kette ? f.raeder.slice(f.fz.kette[1] + 1) : f.raeder) { const R = r.r * 1.24, y = -r.y - 0.08; kreis(c, r.x, y, R + 0.045, dunkel); kreis(c, r.x, y, R, '#15181d'); }
     c.restore();
+    if (A.extra && A.frueh) A.extra(c, t, gas);
     // Türfugen und Griffe
     A.tueren.forEach((x, i) => { linie(c, [[x, A.schulter + 0.05], [x + (i === A.tueren.length - 1 ? -0.05 : 0), A.schweller - 0.05]], 'rgba(10,20,40,.32)', 0.02); if (i) linie(c, [[A.tueren[i - 1] + 0.1, A.schulter + 0.16], [A.tueren[i - 1] + 0.26, A.schulter + 0.16]], id === 'transporter' ? '#59616e' : 'rgba(255,255,255,.75)', 0.035); });
     // Innenraum, danach Glas
-    const [sx, sg] = A.sitz, luft = f.raeder.every((r) => !r.kontakt) && f.luftZeit > 0.35;
+    const [sx, sg] = A.sitz;
     c.save(); c.beginPath(); for (const s of A.scheiben) eckig(c, s); c.clip();
     c.fillStyle = lauf(c, oben, A.schulter, '#33505f', '#1a2a35'); c.fillRect(-3, -3, 6, 4);
     for (const s of A.scheiben) kasten(c, s[0][0] + 0.12, A.schulter - 0.36, 0.2, 0.6, 0.08, '#0f1b24');
     c.beginPath(); c.arc(sx + 0.44 * sg, A.schulter - 0.02, 0.15, 0, TAU); c.strokeStyle = '#0c1318'; c.lineWidth = 0.045; c.stroke();
     c.restore();
     for (const s of A.scheiben) { c.save(); c.beginPath(); eckig(c, s); c.clip(); const x = s[0][0]; poly(c, 'rgba(255,255,255,.2)', [[x + 0.1, 0], [x + 0.42, -1.5], [x + 0.58, -1.5], [x + 0.26, 0]]); poly(c, 'rgba(255,255,255,.13)', [[x + 0.32, 0], [x + 0.64, -1.5], [x + 0.7, -1.5], [x + 0.38, 0]]); c.restore(); c.beginPath(); eckig(c, s); c.strokeStyle = 'rgba(15,22,30,.75)'; c.lineWidth = 0.03; c.stroke(); }
-    if (A.extra && id !== 'transporter') A.extra(c);
+    if (A.extra && id !== 'transporter' && !A.frueh) A.extra(c);
     // Die Figur lehnt sich aus dem offenen Fenster, der Unterarm liegt auf der Tür
-    const neig = Math.max(-0.25, Math.min(0.25, (f.va || 0) * 0.07)), miene = f.ende ? 'schreck' : luft ? (Math.abs(f.va) > 3 ? 'schreck' : 'jubel') : 'froh';
+    const neig = Math.max(-0.25, Math.min(0.25, (f.va || 0) * 0.07)), miene = zustand(f);
     c.save(); c.beginPath(); c.rect(sx - 2, -4, 4, 4 + A.schulter + 0.05); c.clip(); c.translate(sx, A.schulter - 0.27 * sg); c.scale(sg, sg); c.rotate(neig); KK.zeichneFigur(c, figur, t, miene, 1, gas); c.restore();
     linie(c, [[sx - 0.2 * sg, A.schulter + 0.03], [sx + 0.24 * sg, A.schulter + 0.05]], FIGUR[figur].stoff[1], 0.13 * sg); kreis(c, sx + 0.3 * sg, A.schulter + 0.045, 0.07 * sg, FIGUR[figur].haut[0]);
     if (A.reling) { const [a, b, y] = A.reling; linie(c, [[a, y], [a + 0.08, y - 0.07], [b - 0.08, y - 0.07], [b, y]], '#c9d2db', 0.04); }
     if (A.traeger) { const [a, b, y] = A.traeger; linie(c, [[a, y - 0.08], [b, y - 0.08]], '#23282f', 0.05); for (let x = a + 0.1; x < b; x += 0.4) linie(c, [[x, y], [x, y - 0.08]], '#23282f', 0.04); kasten(c, a + 0.12, y - 0.38, 0.72, 0.28, 0.05, '#a9683c'); kasten(c, a + 0.12, y - 0.29, 0.72, 0.05, 0, '#7d4826'); kasten(c, a + 0.92, y - 0.3, 0.38, 0.2, 0.09, '#f2683c'); }
     // Spiegel, Lampen, Stoßfänger, Auspuff
     const letzte = A.scheiben.at(-1).at(-1); kasten(c, letzte[0] - 0.1, letzte[1] - 0.02, 0.17, 0.12, 0.04, mittel); 
-    const [lx, ly] = A.licht, [hx, hy] = A.heck, hinten = A.blech[0][0], vorn = A.blech.at(-1)[0];
+    const [lx, ly] = A.licht, [hx, hy] = A.heck || [0, 0], hinten = A.blech[0][0], vorn = A.blech.at(-1)[0];
     if (licht) { const g = c.createRadialGradient(lx, ly, 0, lx, ly, 0.5); g.addColorStop(0, 'rgba(255,244,200,.9)'); g.addColorStop(1, 'rgba(255,244,200,0)'); kreis(c, lx, ly, 0.5, g); }
-    oval(c, lx, ly, 0.11, 0.085, '#e9eef2', 0.25); oval(c, lx + 0.015, ly, 0.075, 0.055, '#fff6cf', 0.25); kasten(c, hx, hy, 0.09, 0.2, 0.035, '#e0212f'); kasten(c, hx + 0.015, hy + 0.02, 0.03, 0.07, 0.01, '#ff9a90');
-    kasten(c, vorn - 0.2, A.schweller - 0.08, 0.3, 0.17, 0.07, '#2b3038'); kasten(c, hinten - 0.1, A.schweller - 0.08, 0.28, 0.17, 0.07, '#2b3038');
-    linie(c, [[hinten + 0.05, A.schweller + 0.14], [hinten - 0.12, A.schweller + 0.14]], '#8d98a6', 0.07);
+    oval(c, lx, ly, 0.11, 0.085, '#e9eef2', 0.25); oval(c, lx + 0.015, ly, 0.075, 0.055, '#fff6cf', 0.25); if (A.heck) { kasten(c, hx, hy, 0.09, 0.2, 0.035, '#e0212f'); kasten(c, hx + 0.015, hy + 0.02, 0.03, 0.07, 0.01, '#ff9a90'); }
+    if (!f.fz.kette) kasten(c, vorn - 0.2, A.schweller - 0.08, 0.3, 0.17, 0.07, '#2b3038');
+    if (!A.keineStange) { kasten(c, hinten - 0.1, A.schweller - 0.08, 0.28, 0.17, 0.07, '#2b3038'); linie(c, [[hinten + 0.05, A.schweller + 0.14], [hinten - 0.12, A.schweller + 0.14]], '#8d98a6', 0.07); }
     if (gas && id === 'sport') { const q = 0.18 + 0.12 * Math.sin(t * 60); poly(c, '#ff8a1f', [[hinten - 0.14, 0.34], [hinten - 0.35 - q, 0.38], [hinten - 0.14, 0.42]]); }
     c.restore();
-    for (const r of f.raeder) { c.save(); c.translate(r.x, -r.y - r.c); rad(c, r.r, id, r.phi); c.restore(); }
+    laufwerk(c, f); if (A.ueber) A.ueber(c, t);
     c.restore();
   };
 })();

@@ -1,5 +1,5 @@
-// Lässt einen einfachen Fahrer jede Strecke fahren: node test/bot.js
-require('../js/daten.js'); require('../js/physik.js');
+// Lässt einen einfachen Fahrer jede Strecke fahren: node test/bot.js [Strecke] [Fahrzeug]
+require('../js/daten.js'); require('../js/strecken.js'); require('../js/flotte.js'); require('../js/physik.js');
 const { STRECKEN, FAHRZEUGE, TEILE, Fahrt } = globalThis.KK;
 const alle = (n) => Object.fromEntries(TEILE.map((t) => [t.id, n]));
 const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -17,5 +17,5 @@ globalThis.fahre = (s, f, n, max = 400) => {
   }
   return r;
 };
-if (require.main === module) for (const s of STRECKEN) for (const f of FAHRZEUGE)
-  console.log(s.id.padEnd(6), f.id.padEnd(7), [0, 4, 8].map((n) => { const r = fahre(s, f, n); return `${Math.round(r.weite)}m ${r.korken}k ${Math.round(r.zeit)}s ${r.ende || 'läuft'}`.padEnd(28); }).join('| '));
+if (require.main === module) for (const s of STRECKEN) for (const f of FAHRZEUGE) if ([s.id, undefined].includes(process.argv[2]) && [f.id, undefined].includes(process.argv[3]))
+  console.log(s.id.padEnd(11), f.id.padEnd(12), [0, 4, 8].map((n) => { const r = fahre(s, f, n); return `${Math.round(r.weite)}m ${r.korken}k ${Math.round(r.zeit)}s ${r.ende || 'läuft'}`.padEnd(28); }).join('| '));

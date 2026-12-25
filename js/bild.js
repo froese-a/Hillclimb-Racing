@@ -74,6 +74,8 @@
     insel(c) { voll(c, lauf(c, -2, 1, '#a57fd0', '#5e3f97'), (c) => { c.moveTo(-2.1, -2); c.quadraticCurveTo(-0.9, -0.2, 0.1, 1); c.quadraticCurveTo(0.9, -0.4, 2.1, -2); }); voll(c, '#6fcfa6', (c) => { c.moveTo(-2.25, -1.95); c.quadraticCurveTo(0, -2.9, 2.25, -1.95); c.quadraticCurveTo(0, -1.5, -2.25, -1.95); }); kasten(c, -0.65, -3.8, 1.2, 1.6, 0, '#fff6fa'); poly(c, '#f0607f', [[-0.95, -3.7], [-0.05, -5.1], [0.85, -3.7]]); kasten(c, -0.25, -3.1, 0.4, 0.8, 0.2, '#7a5aa8'); kreis(c, 1.2, -3, 0.55, '#3fae88'); kasten(c, 1.14, -2.6, 0.14, 0.5, 0, '#6b4a52'); },
   };
 
+  Object.assign(KK, { DING, MARKE });
+
   KK.zeichneKorken = (c, r, stufe, gross) => {
     const [hell, mittel, dunkel] = [['#ff9d76', '#ec5a35', '#a93117'], ['#8ed6f7', '#2f94d0', '#175a92'], ['#fff0a0', '#ffc42e', '#c07f06'], ['#d6a8f7', '#9453d6', '#5a2a95']][stufe];
     const zack = (q, farbe, dy = 0) => voll(c, farbe, (c) => { for (let i = 0; i <= 42; i++) { const a = (i * TAU) / 42; c.lineTo(Math.cos(a) * r * q * (i % 2 ? 1 : 0.88), dy + Math.sin(a) * r * q * (i % 2 ? 1 : 0.88)); } c.closePath(); });
@@ -94,9 +96,12 @@
     if (st.sterne) for (let i = 0; i < 60; i++) kreis(c, hash(i) * w, hash(i + 50) * h * 0.45, 0.5 + hash(i + 90) * 1.3, `rgba(255,255,255,${(0.35 + 0.45 * hash(i + 130)) * (0.7 + 0.3 * Math.sin(t * 2 + i))})`);
     const [sf, sx, sy, sr] = st.sonne, R = klein * sr * 1.3, SX = w * sx, SY = h * sy, schein = c.createRadialGradient(SX, SY, R * 0.6, SX, SY, R * 6);
     schein.addColorStop(0, sf + 'cc'); schein.addColorStop(0.25, sf + '55'); schein.addColorStop(1, sf + '00'); c.fillStyle = schein; c.fillRect(0, 0, w, h); kreis(c, SX, SY, R, sf); kreis(c, SX, SY, R * 0.86, '#fffdf2');
+    if (st.erdball || st.planeten) { const q = klein * 0.11, x = w * 0.72, y = h * 0.2; kreis(c, x, y, q, st.erdball ? lauf(c, y - q, y + q, '#8cd4ff', '#1c5cb4') : lauf(c, y - q, y + q, '#ffb46c', '#b43c8c')); if (st.erdball) { c.save(); c.beginPath(); c.arc(x, y, q, 0, TAU); c.clip(); for (const [a, b, e, f] of [[-0.4, -0.3, 0.45, 0.3], [0.35, 0.2, 0.4, 0.35], [-0.3, 0.6, 0.3, 0.2]]) oval(c, x + a * q, y + b * q, e * q, f * q, '#5cb45c', 0.4); oval(c, x, y - q * 0.1, q * 0.8, q * 0.08, 'rgba(255,255,255,.7)', -0.2); kreis(c, x + q * 0.5, y + q * 0.35, q * 1.15, 'rgba(4,6,30,.28)'); c.restore(); } else { c.beginPath(); c.ellipse(x, y, q * 1.8, q * 0.4, -0.35, 0, TAU); c.strokeStyle = 'rgba(255,228,190,.75)'; c.lineWidth = q * 0.13; c.stroke(); } }
+    if (st.nordlicht) for (let n = 0; n < 3; n++) { const f = ['#5cffb0', '#4ce0e8', '#b47cff'][n], y0 = h * (0.12 + n * 0.07), wog = (x) => y0 + Math.sin(x / 90 + t * 0.4 + n * 2) * h * 0.045 + Math.sin(x / 37 - t * 0.3) * h * 0.012, g = c.createLinearGradient(0, y0 - h * 0.06, 0, y0 + h * 0.26); g.addColorStop(0, f + '00'); g.addColorStop(0.25, f + '88'); g.addColorStop(1, f + '00'); voll(c, g, (c) => { for (let x = 0; x <= w + 12; x += 12) c.lineTo(x, wog(x) - h * 0.05); for (let x = w + 12; x >= 0; x -= 12) c.lineTo(x, wog(x) + h * (0.17 + 0.05 * Math.sin(x / 23 + t))); }); }
+    if (st.unterwasser) for (let i = 0; i < 6; i++) { const x = w * (i / 5) + Math.sin(t * 0.3 + i) * 30; const g = c.createLinearGradient(0, 0, 0, h * 0.75); g.addColorStop(0, 'rgba(210,255,250,.26)'); g.addColorStop(1, 'rgba(210,255,250,0)'); poly(c, g, [[x, 0], [x + 34, 0], [x - 60, h * 0.75], [x - 150, h * 0.75]]); }
     // Wolken mit Lichtseite und flachem Schattenboden
     const B = w + 300, wolke = (x, y, s) => { const g = lauf(c, y - s * 1.7, y + s * 0.3, ...st.wolke); voll(c, g, (c) => { c.moveTo(x - s * 2.7, y + s * 0.2); c.bezierCurveTo(x - s * 3.1, y - s * 0.7, x - s * 1.9, y - s * 0.9, x - s * 1.55, y - s * 0.75); c.bezierCurveTo(x - s * 1.4, y - s * 1.75, x - s * 0.1, y - s * 1.9, x + s * 0.2, y - s * 1.15); c.bezierCurveTo(x + s * 0.9, y - s * 1.6, x + s * 1.7, y - s * 1.1, x + s * 1.6, y - s * 0.6); c.bezierCurveTo(x + s * 2.6, y - s * 0.8, x + s * 3, y - s * 0.1, x + s * 2.6, y + s * 0.2); c.closePath(); }); };
-    for (let i = 0; i < 7; i++) { const s = (0.026 + hash(i + 20) * 0.04) * (klein + 140), x = ((((hash(i + 7) * B * 1.4 - k.x * k.z * 0.05 * (0.6 + hash(i + 20)) - t * (2 + i)) % B) + B) % B) - 150; c.globalAlpha = 0.6 + 0.35 * hash(i + 20); wolke(x, h * (0.09 + 0.31 * hash(i + 31)), s); }
+    if (!st.ohneWolken && !st.unterwasser) for (let i = 0; i < 7; i++) { const s = (0.026 + hash(i + 20) * 0.04) * (klein + 140), x = ((((hash(i + 7) * B * 1.4 - k.x * k.z * 0.05 * (0.6 + hash(i + 20)) - t * (2 + i)) % B) + B) % B) - 150; c.globalAlpha = 0.6 + 0.35 * hash(i + 20); wolke(x, h * (0.09 + 0.31 * hash(i + 31)), s); }
     c.globalAlpha = 1;
     if (st.voegel) for (let i = 0; i < 5; i++) { const x = ((hash(i + 3) * 200 + t * 14 + i * 26 - k.x * 0.8) % (w + 120) + w + 120) % (w + 120) - 60, y = h * 0.24 + hash(i + 8) * 40, q = 4 + Math.sin(t * 7 + i) * 2.5; c.beginPath(); c.moveTo(x - 6, y - q + 3); c.quadraticCurveTo(x - 2, y - 3, x, y); c.quadraticCurveTo(x + 2, y - 3, x + 6, y - q + 3); c.strokeStyle = 'rgba(30,50,70,.55)'; c.lineWidth = 1.4; c.stroke(); }
     // Bergketten
@@ -104,10 +109,12 @@
     st.kette.forEach(([kammF, fussF], n) => {
       const p = [0.08, 0.18, 0.36][n], hoch = h * [0.36, 0.2, 0.11][n] * (st.flach || 1), basis = horizont - h * [0.05, 0.02, -0.03][n], off = k.x * k.z * p, welle = [n === 0 && st.schnee ? 190 : 150, 120, 95][n], D = 5;
       if (n === 1 && st.meer) { c.fillStyle = lauf(c, basis - hoch, basis + 40, kammF, fussF); c.fillRect(0, basis - hoch * 0.5, w, h); for (let i = 0; i < 26; i++) { const q = hash(i + 60), y = basis - hoch * 0.45 + q * q * h * 0.12; kasten(c, ((hash(i + 80) * w * 1.3 - off * (0.5 + q) + Math.sin(t + i) * 6) % (w + 60) + w + 60) % (w + 60) - 30, y, 14 + 30 * q, 1.5, 1, 'rgba(255,255,255,.4)'); } }
-      const kamm = (X) => { const u = (X + off) / welle, v = st.bauschig ? Math.abs(Math.sin(u * 1.6)) * 0.5 + 0.12 * Math.abs(Math.sin(u * 5.1)) + 0.38 * rausch(u * 0.5, 60 + n) : n === 0 && st.schnee ? 1 - Math.abs(rausch(u, 40)) * 1.5 + 0.13 * rausch(u * 4, 41) + 0.05 * rausch(u * 11, 42) : 0.5 + 0.5 * rausch(u, 50 + n) + 0.05 * rausch(u * 6, 55); return basis - v * hoch * (st.meer && n < 2 ? 0.5 : 1); };
-      const flaeche = (c) => { c.moveTo(0, h); for (let X = 0; X <= w + D; X += D) c.lineTo(X, kamm(X)); c.lineTo(w + D, h); c.closePath(); };
+      const kamm = (X) => { const u = (X + off) / welle; if (st.gebaeude && n < 2) { const b = n ? 38 : 27, i = Math.floor((X + off) / b); return basis - (0.15 + 0.85 * hash(i + n * 500 + 60)) * hoch; }
+        const v = st.tafel ? 0.75 * KK.rampe(rausch(u * 0.9, 50 + n), -0.12, 0.06) + 0.3 * KK.rampe(rausch(u * 0.9, 50 + n), 0.3, 0.42) + 0.04 * rausch(u * 9, 55) : st.bauschig ? Math.abs(Math.sin(u * 1.6)) * 0.5 + 0.12 * Math.abs(Math.sin(u * 5.1)) + 0.38 * rausch(u * 0.5, 60 + n) : n === 0 && st.schnee ? 1 - Math.abs(rausch(u, 40)) * 1.5 + 0.13 * rausch(u * 4, 41) + 0.05 * rausch(u * 11, 42) : 0.5 + 0.5 * rausch(u, 50 + n) + 0.05 * rausch(u * 6, 55); return basis - v * hoch * (st.meer && n < 2 ? 0.5 : 1); };
+      const flaeche = (c) => { if (st.gebaeude && n < 2) { const b = n ? 38 : 27; for (let i = Math.floor(off / b); i <= (off + w) / b; i++) { const X = i * b - off, y = kamm(X + b / 2); c.rect(X, y, b + 0.6, h - y); if (hash(i + n * 90 + 900) > 0.6) c.rect(X + b * 0.3, y - 8, b * 0.4, 9); } return; } c.moveTo(0, h); for (let X = 0; X <= w + D; X += D) c.lineTo(X, kamm(X)); c.lineTo(w + D, h); c.closePath(); };
       if (n === 2 && st.wald) { const a = 13; c.beginPath(); for (let i = Math.floor(off / a); i <= (off + w) / a + 1; i++) if (hash(i + 700) > 0.35) { const X = i * a + hash(i + 710) * 7 - off, y = kamm(X) + 3, q = 11 + hash(i + 720) * 13; c.moveTo(X - q * 0.32, y); c.lineTo(X, y - q); c.lineTo(X + q * 0.32, y); } c.fillStyle = st.wald; c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1; }
       if (!(n === 1 && st.meer)) voll(c, lauf(c, basis - hoch, basis + h * 0.05, kammF, fussF), flaeche);
+      if (st.fenster && n < 2) { const b = n ? 38 : 27, i0 = Math.floor(off / b); c.beginPath(); for (let i = i0; i <= i0 + w / b + 1; i++) { const X = i * b - off, y = kamm(X + b / 2); for (let a = 0; a < 3; a++) for (let q = 0; q < 9; q++) if (hash(i * 31 + a * 7 + q * 3 + n) > 0.55) c.rect(X + 5 + (a * (b - 8)) / 3, y + 6 + q * 9, 4, 5); } c.fillStyle = n ? 'rgba(255,214,130,.85)' : 'rgba(255,190,150,.5)'; c.fill(); }
       if (n === 0 && st.schnee) {
         const S = basis - hoch * 0.55, i0 = Math.floor(off / D); c.save(); c.beginPath(); flaeche(c); c.clip();
         voll(c, '#ffffff', (c) => { c.moveTo(-D, 0); for (let i = i0 - 1; i <= i0 + w / D + 2; i++) c.lineTo(i * D - off, S + 13 * rausch(i * 0.32, 44) + (i % 2 ? 4 : -4)); c.lineTo(w + D, 0); });
@@ -119,12 +126,12 @@
       }
       // Dunst zwischen den Ketten
       if (n < 2) { const g = c.createLinearGradient(0, basis - hoch * 0.6, 0, basis + h * 0.06); g.addColorStop(0, st.himmel[2] + '00'); g.addColorStop(1, st.himmel[2] + '88'); c.fillStyle = g; c.fillRect(0, basis - hoch * 0.6, w, h); }
-      if (n === 1) { const abst = 620, i0 = Math.floor((off - 200) / abst); for (let i = i0; i <= i0 + Math.ceil(w / abst) + 1; i++) { const X = i * abst + 330 + hash(i + 3) * 160 - off; c.save(); c.translate(X, (st.meer ? basis - hoch * 0.5 : kamm(X)) + 3); const s = klein * 0.022 + 3; c.scale(s, s); if (st.bauschig) c.translate(0, -4); if (st.meer) oval(c, 0, 0.2, 2.6, 0.6, '#8b7a5a'); MARKE[st.marke](c, t); c.restore(); } }
+      if (n === 1) { const abst = 620, i0 = Math.floor((off - 200) / abst); for (let i = i0; i <= i0 + Math.ceil(w / abst) + 1; i++) { const X = i * abst + 330 + hash(i + 3) * 160 - off; c.save(); c.translate(X, (st.meer ? basis - hoch * 0.5 : kamm(X)) + 3); const s = klein * 0.022 + 3; c.scale(s, s); if (st.marke === 'insel') c.translate(0, -4); if (st.meer) oval(c, 0, 0.2, 2.6, 0.6, '#8b7a5a'); MARKE[st.marke](c, t); c.restore(); } }
     });
     // --- Welt
     const X = (x) => (x - k.x) * k.z + w * k.ax, Y = (y) => mitte - (y - k.y) * k.z, links = k.x - (w * k.ax) / k.z - 1, rechts = links + w / k.z + 2;
     const inMeter = (x, y, f) => { c.save(); c.translate(X(x), Y(y)); c.scale(k.z, k.z); f(c); c.restore(); };
-    for (let i = Math.floor((links - 4) / 4); i <= (rechts + 4) / 4; i++) { const q = hash(i + 900); if (i < 2 || q > 0.74) continue; const x = i * 4 + hash(i + 40) * 2.6; inMeter(x, boden.hoehe(x) - 0.12, (c) => DING[st.requisiten[Math.floor(hash(i + 70) * st.requisiten.length)]](c, hash(i + 11), t)); }
+    for (let i = Math.floor((links - 4) / 4); i <= (rechts + 4) / 4; i++) { const q = hash(i + 900); if (i < 2 || q > 0.74) continue; const x = i * 4 + hash(i + 40) * 2.6; inMeter(x, boden.hoehe(x) - 0.12, (c) => DING[st.requisiten[Math.floor(hash(i + 70) * st.requisiten.length)]](c, hash(i + 11), t, st)); }
     if (st.nebel) for (let i = 0; i < 4; i++) oval(c, ((hash(i + 5) * w * 1.6 - k.x * k.z * 0.6 + t * 9 * (i + 1)) % (w * 1.8) + w * 1.8) % (w * 1.8) - w * 0.4, mitte + h * (0.02 + i * 0.03), w * 0.45, h * 0.035, st.nebel);
     if (!extra.menue) {
       for (let n = Math.max(1, Math.floor(links / KK.ETAPPE)); n * KK.ETAPPE + 3 < rechts; n++) { const x = n * KK.ETAPPE + 3; if (x > links - 2) inMeter(x, boden.hoehe(x), (c) => { kasten(c, -0.07, -3.4, 0.14, 3.6, 0.04, '#e9eef2'); kasten(c, 0.01, -3.4, 0.06, 3.6, 0.02, '#a3adb8'); const b = Math.sin(t * 4) * 0.06; voll(c, lauf(c, -3.4, -2.5, '#ff6a4a', '#cf2a22'), (c) => { c.moveTo(0.07, -3.35); c.bezierCurveTo(0.6, -3.55 + b, 1.2, -3.2 - b, 1.9, -3.38); c.lineTo(1.9, -2.52); c.bezierCurveTo(1.2, -2.35 - b, 0.6, -2.7 + b, 0.07, -2.5); }); c.fillStyle = '#fff'; c.font = `.6px ${SCHRIFT}`; c.textAlign = 'center'; c.fillText(n * KK.ETAPPE, 0.98, -2.74); }); }
@@ -140,11 +147,12 @@
     // Grasnarbe mit ausgefranster Unterkante
     const narbe = (tief, farbe, zack) => voll(c, farbe, (c) => { pfad(c, 0); for (let x = Math.floor((rechts + 0.25) * 5) / 5, i = Math.round(x * 5); x >= x0; x -= 0.2, i--) { const y = boden.hoehe(x) - tief + 0.04; c.quadraticCurveTo(X(x), Y(y - zack * (0.06 + 0.3 * hash(i + 400))), X(x - 0.1), Y(boden.hoehe(x - 0.1) - tief)); } c.closePath(); });
     narbe(0.44, st.erde[2] + '55', 1); narbe(0.36, st.gras[1], 1); narbe(0.15, st.gras[0], 0.5);
+    if (st.karo) { c.beginPath(); for (let i = Math.floor(links / 0.7); i <= rechts / 0.7; i++) if (i % 2 === 0) { const a = i * 0.7, b = a + 0.7; c.moveTo(X(a), Y(boden.hoehe(a))); c.lineTo(X(b), Y(boden.hoehe(b))); c.lineTo(X(b), Y(boden.hoehe(b) - 0.34)); c.lineTo(X(a), Y(boden.hoehe(a) - 0.34)); } c.fillStyle = st.karo; c.globalAlpha = 0.8; c.fill(); c.globalAlpha = 1; }
     c.beginPath(); pfad(c, 0.03); c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = Math.max(1, k.z * 0.035); c.stroke();
     // einzelne Halme, die im Wind schwanken
     const dicht = st.duenn ?? 1;
     if (dicht) for (const seite of [0, 1]) { c.beginPath(); for (let i = Math.floor(links / 0.13); i <= rechts / 0.13; i++) { if ((i & 1) !== seite || hash(i + 600) > dicht) continue; const x = i * 0.13, y = boden.hoehe(x), l = 0.1 + 0.2 * hash(i + 650), wi = Math.sin(t * 2 + x * 0.7) * 0.05 + (hash(i + 670) - 0.4) * 0.12; c.moveTo(X(x - 0.035), Y(y - 0.05)); c.lineTo(X(x + wi), Y(y + l)); c.lineTo(X(x + 0.035), Y(y - 0.05)); } c.fillStyle = st.halm[seite]; c.fill(); }
-    if (!fahrt) return;
+    if (!fahrt) return wetter(c, w, h, st.wetter, t, k);
     for (const d of fahrt.dinge) {
       if (d.x < links || d.x > rechts || extra.menue) continue;
       const weg = d.weg ? (fahrt.zeit - d.wegZeit) * 4 : 0; if (weg >= 1) continue;
@@ -156,5 +164,18 @@
     c.beginPath(); for (let i = -10; i <= 10; i++) { const x = fahrt.x + (i / 10) * breit; c.lineTo(X(x), Y(boden.hoehe(x) - 0.04)); } for (let i = 10; i >= -10; i--) { const x = fahrt.x + (i / 10) * breit; c.lineTo(X(x), Y(boden.hoehe(x) - 0.04 - 0.2 * Math.sqrt(1 - (i / 10) ** 2))); } c.fillStyle = `rgba(12,22,40,${0.38 / (1 + luft * 0.8)})`; c.fill();
     for (const p of extra.staub || []) { c.globalAlpha = p.l * 0.55; kreis(c, X(p.x), Y(p.y), k.z * p.r * (2 - p.l), st.gras[0]); } c.globalAlpha = 1;
     inMeter(fahrt.x, fahrt.y, (c) => KK.zeichneFahrzeug(c, fahrt, extra.gas, st.licht, extra.figur));
+    wetter(c, w, h, st.wetter, t, k);
+  };
+  // Teilchen in der Luft: [Anzahl, Fallgeschwindigkeit, Drift, Größe, Farben]
+  const WETTER = { schnee: [55, 45, 18, 2.4, ['#fff']], blaetter: [18, 38, -40, 5, ['#f09a2c', '#e05a2c', '#ffd45c']], blueten: [22, 30, -30, 3.4, ['#ffc4dc', '#ffe8f2']], regen: [60, 620, -70, 1, ['rgba(220,245,240,.45)']], blasen: [26, -46, 6, 4, ['rgba(220,255,255,.7)']], glut: [34, -52, 22, 2.2, ['#ffb43c', '#ff6c1c', '#ffe08c']], funkeln: [40, 6, 4, 1.8, ['#fff', '#b4f4ff', '#ffc4f8']] };
+  const wetter = (c, w, h, art, t, k) => {
+    if (!art) return; const [n, vy, vx, s, farben] = WETTER[art], W = w + 60, H = h + 40, menge = Math.min(n, (n * w * h) / 220000);
+    for (let i = 0; i < menge; i++) {
+      const q = 0.6 + 0.7 * hash(i + 2100), x = ((((hash(i + 2000) * W + t * vx * q + Math.sin(t * 1.3 + i) * 14 - k.x * k.z * 0.8 * q) % W) + W) % W) - 30, y = ((((hash(i + 2200) * H + t * vy * q + k.y * k.z * 0.5 * q) % H) + H) % H) - 20, f = farben[i % farben.length];
+      if (art === 'regen') linie(c, [[x, y], [x - 3, y + 20 * q]], f, 1.2);
+      else if (art === 'blasen') { c.beginPath(); c.arc(x, y, s * q, 0, TAU); c.strokeStyle = f; c.lineWidth = 1; c.stroke(); }
+      else if (art === 'blaetter' || art === 'blueten') oval(c, x, y, s * q, s * q * Math.abs(Math.sin(t * 2 + i)) * 0.6 + 0.6, f, t + i);
+      else { c.globalAlpha = art === 'funkeln' ? 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i)) : 0.85; kreis(c, x, y, s * q, f); c.globalAlpha = 1; }
+    }
   };
 })();
