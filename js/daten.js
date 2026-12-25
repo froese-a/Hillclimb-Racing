@@ -33,6 +33,15 @@
       huelle: [[-1.64, -0.24], [1.76, -0.24], [1.6, 0.08], [-1.6, 0.4]], kopf: [-0.25, 0.6, 0.22] },
   ];
 
+  // Figuren sind kostenlos und ändern nur Aussehen und Sprüche
+  KK.FIGUREN = [
+    { id: 'rico', name: 'Rico', info: 'Frech, laut und nie ohne Kaugummi', sprueche: { sprit: 'Tank leer? Ich war’s nicht.', kopf: 'War genau so geplant!', liegt: 'Ich parke nur kreativ.', pause: 'Beeil dich, mir ist langweilig.', rekord: 'Zu leicht. Hast du was Schwereres?' } },
+    { id: 'gerda', name: 'Gerda', info: '78 und schneller als ihr Neffe', sprueche: { sprit: 'Tanken? Das macht sonst mein Neffe.', kopf: 'Die Frisur sitzt noch. Weiter!', liegt: 'Hier parke ich jetzt.', pause: 'Kurz die Brille putzen.', rekord: 'Und das mit 78!' } },
+    { id: 'luna', name: 'Luna', info: 'Fährt nur, wenn der Beat stimmt', sprueche: { sprit: 'Musik läuft, Motor nicht.', kopf: 'Das war mein bester Drop.', liegt: 'Okay, Pause im Song.', pause: 'Ich such kurz ein neues Lied.', rekord: 'Lauter! Und nochmal!' } },
+    { id: 'kalle', name: 'Kalle', info: 'Fischer mit Bart und Bodenhaftung', sprueche: { sprit: 'Flaute im Tank.', kopf: 'Mann über Bord!', liegt: 'Auf Grund gelaufen.', pause: 'Erstmal ’n Fischbrötchen.', rekord: 'Dicker Fang, mien Jung!' } },
+    { id: 'zwirbel', name: 'Prof. Zwirbel', info: 'Testet die Schwerkraft persönlich', sprueche: { sprit: 'Energie gleich null. Faszinierend.', kopf: 'Schwerkraft bestätigt.', liegt: 'Reibung ist auch nur eine Theorie.', pause: 'Ich notiere das kurz.', rekord: 'Das widerspricht meinen Formeln!' } },
+  ];
+
   KK.TEILE = [
     { id: 'motor', name: 'Motor', info: 'Mehr Kraft und Endtempo', basis: 190 },
     { id: 'reifen', name: 'Reifen', info: 'Mehr Halt am Hang', basis: 150 },

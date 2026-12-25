@@ -21,10 +21,10 @@ h1{font-size:clamp(25px,7.4vw,42px);line-height:.95;color:#fff;text-shadow:0 2px
 .konto{display:flex;align-items:center;gap:7px;background:#fff;border-radius:99px;padding:8px 15px 8px 8px;font-size:18px;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #16323f55}
 #buehne{padding:0 14px}
 #buehne div{display:inline-block;background:#16323fe0;color:#fff;border-radius:14px;padding:9px 14px;max-width:340px}
-#buehne h2{font-size:21px;line-height:1.1}#buehne p{font-size:14px;margin-top:2px}
+#buehne h2{font-size:21px;line-height:1.1}#buehne p{font-size:14px;margin-top:2px}#warnung{color:var(--gelb)}
 #tafel{background:#fff;border-radius:22px 22px 0 0;padding:12px 14px max(18px,env(safe-area-inset-bottom));display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--grau);border-radius:14px;padding:4px}
-nav button{background:none;font-size:clamp(14px,3.9vw,16px);padding:0 2px;border-radius:11px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--grau);border-radius:14px;padding:4px}
+nav button{background:none;font-size:clamp(13px,3.55vw,16px);padding:0 2px;border-radius:11px}
 nav [aria-selected=true]{background:var(--tinte);color:#fff}
 #inhalt{height:206px}
 .reihe{position:relative;display:flex;gap:10px;height:100%;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -14px;padding:3px 14px;touch-action:pan-x}
@@ -71,7 +71,7 @@ nav [aria-selected=true]{background:var(--tinte);color:#fff}
   #menue{grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(54vw,470px)}
   #tafel{grid-area:1/2/3/3;border-radius:22px 0 0 22px;align-content:space-between;grid-template-rows:auto minmax(0,1fr) auto;padding-block:10px 14px;gap:8px}
   #inhalt{height:auto;min-height:0;overflow-y:auto}.gross{min-height:48px;font-size:21px}.reihe canvas{height:auto;aspect-ratio:168/100}
-  #buehne p{display:none}h1{font-size:24px}header{padding:10px;gap:6px}
+  #buehne p:not(#warnung){display:none}h1{font-size:24px}header{padding:10px;gap:6px}
   .pedal{height:92px;width:150px}
   #karte>div{padding:12px 16px 6px;gap:6px;width:min(100%,520px)}.kopf{grid-template-columns:64px 1fr}.kopf canvas{width:64px;height:64px}#karte h2{font-size:23px}#karte dl{gap:2px 0;font-size:15px}#karte .summe{padding-top:3px;font-size:18px}
 }

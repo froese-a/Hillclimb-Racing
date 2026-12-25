@@ -1,10 +1,10 @@
 // Ablauf: Werkstatt, Fahrt, Eingabe, Anzeige
 {
-  const { FAHRZEUGE, STRECKEN, TEILE, AUFTRAEGE, Fahrt, Gelaende, Stand, Ton } = KK;
+  const { FIGUREN, FAHRZEUGE, STRECKEN, TEILE, AUFTRAEGE, Fahrt, Gelaende, Stand, Ton } = KK;
   const $ = (id) => document.getElementById(id), zahl = (n) => Math.round(n).toLocaleString('de-DE');
   const finde = (l, id) => l.find((e) => e.id === id), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const bild = $('bild'), c = bild.getContext('2d');
-  let w = 0, h = 0, modus = 'menue', reiter = 'strecken', vorschau = Stand.d.fz, fahrt, kam, staub = [], gas = false, bremse = false, uhr = 0, rest = 0, letzte = 0, kette = 0, ketteZeit = 0, gebucht = 0, etappeStart = 0, etappen = 0, erledigt = [], wackel = 0;
+  let w = 0, h = 0, modus = 'menue', reiter = 'strecken', vorschau = Stand.d.fz, fahrt, kam, staub = [], gas = false, bremse = false, uhr = 0, rest = 0, letzte = 0, kette = 0, ketteZeit = 0, gebucht = 0, etappeStart = 0, etappen = 0, erledigt = [], wackel = 0, gesichert = 0;
 
   // --- Bildfläche und Kamera
   let schaerfe = 2, langsam = 0; // sinkt, wenn das Gerät nicht mitkommt
@@ -26,11 +26,13 @@
   };
 
   // --- Werkstatt
-  const REITER = [['strecken', 'Strecken'], ['fahrzeuge', 'Autos'], ['tuning', 'Tuning'], ['auftraege', 'Aufträge']];
+  const REITER = [['strecken', 'Strecken'], ['fahrzeuge', 'Autos'], ['figuren', 'Figuren'], ['tuning', 'Tuning'], ['auftraege', 'Aufträge']];
   const stelleHin = () => { fahrt = new Fahrt(finde(STRECKEN, Stand.d.strecke), finde(FAHRZEUGE, vorschau), Stand.d.fahrzeuge[vorschau]); for (let i = 0; i < 480; i++) fahrt.schritt(1 / 240); fahrt.a = 0; kam = null; staub = []; };
   const aktive = () => Stand.d.auftrag.aktiv.map((id) => { const a = finde(AUFTRAEGE, id), n = Stand.d.auftrag.stufen[id] || 0, ziel = a.ziel(n); return { ...a, n, soll: ziel, titel: a.text(ziel), lohn: KK.auftragLohn(n) }; });
   const preis = (p) => (Stand.d.konto >= p ? `Kaufen: ${zahl(p)}` : `Kostet ${zahl(p)}`);
   const thumb = (el, malen) => { const r = 2, b = 168, u = 100; el.width = b * r; el.height = u * r; const k = el.getContext('2d'); k.scale(r, r); malen(k, b, u); };
+  const GRUND = { rico: ['#8ff0e4', '#24b5b0'], gerda: ['#ffe08a', '#ffb81c'], luna: ['#d9c6ff', '#8a5ce0'], kalle: ['#bfe4f7', '#4a9fd4'], zwirbel: ['#ffd3bd', '#f2683c'] };
+  const portraet = (k, id, b, u, miene) => { const g = k.createLinearGradient(0, 0, 0, u); GRUND[id].forEach((f, n) => g.addColorStop(n, f)); k.fillStyle = g; k.fillRect(0, 0, b, u); k.translate(b / 2 + u * 0.03, u * 0.66); k.scale(u * 0.88, u * 0.88); KK.zeichneFigur(k, id, 1, miene, 0.4); };
   const puppe = (fz) => ({ fz, a: 0, zeit: 0.4, raeder: fz.raeder.map((q) => ({ ...q, c: 0.08, phi: 0.3 })) });
 
   const zeigeInhalt = (rollen) => {
@@ -40,7 +42,10 @@
       i.querySelectorAll('canvas').forEach((el, n) => thumb(el, (k, b, u) => KK.zeichneSzene(k, b, u, STRECKEN[n], new Gelaende(STRECKEN[n]), { x: 92, y: new Gelaende(STRECKEN[n]).hoehe(92), z: 9, ax: 0.5, ay: 0.66 }, 1, null, { menue: true })));
     } else if (reiter === 'fahrzeuge') {
       i.innerHTML = `<div class="reihe">${FAHRZEUGE.map((f) => { const m = d.fahrzeuge[f.id]; return `<button data-fz="${f.id}" class="${m ? '' : 'zu'} ${vorschau === f.id ? 'wahl' : ''}" aria-pressed="${vorschau === f.id}"><canvas></canvas><span>${f.name}</span><small>${f.typ}, bis ${Math.round(f.vmax * 3.6)} km/h</small><em>${m ? (d.fz === f.id ? 'Fährst du gerade' : 'Gehört dir') : preis(f.preis)}</em></button>`; }).join('')}</div>`;
-      i.querySelectorAll('canvas').forEach((el, n) => thumb(el, (k, b, u) => { const g = k.createLinearGradient(0, 0, 0, u); g.addColorStop(0, ['#ffe3c4', '#fff0c9', '#bfe3f2', '#d3efd9', '#ffe2d0', '#c9d6f7'][n]); g.addColorStop(1, '#ffffff'); k.fillStyle = g; k.fillRect(0, 0, b, u); k.translate(b / 2, 63); k.scale(37, 37); KK.Z.oval(k, 0, 0.8, 1.75, 0.13, 'rgba(12,22,40,.25)'); KK.zeichneFahrzeug(k, puppe(FAHRZEUGE[n])); }));
+      i.querySelectorAll('canvas').forEach((el, n) => thumb(el, (k, b, u) => { const g = k.createLinearGradient(0, 0, 0, u); g.addColorStop(0, ['#ffe3c4', '#fff0c9', '#bfe3f2', '#d3efd9', '#ffe2d0', '#c9d6f7'][n]); g.addColorStop(1, '#ffffff'); k.fillStyle = g; k.fillRect(0, 0, b, u); k.translate(b / 2, 63); k.scale(37, 37); KK.Z.oval(k, 0, 0.8, 1.75, 0.13, 'rgba(12,22,40,.25)'); KK.zeichneFahrzeug(k, puppe(FAHRZEUGE[n]), false, false, d.figur); }));
+    } else if (reiter === 'figuren') {
+      i.innerHTML = `<div class="reihe">${FIGUREN.map((f) => `<button data-figur="${f.id}" class="${d.figur === f.id ? 'wahl' : ''}" aria-pressed="${d.figur === f.id}"><canvas></canvas><span>${f.name}</span><small>${f.info}</small><em>${d.figur === f.id ? 'Sitzt am Steuer' : 'Auswählen'}</em></button>`).join('')}</div>`;
+      i.querySelectorAll('canvas').forEach((el, n) => thumb(el, (k, b, u) => portraet(k, FIGUREN[n].id, b, u)));
     } else if (reiter === 'tuning') {
       const f = finde(FAHRZEUGE, d.fz), s = d.fahrzeuge[f.id];
       i.innerHTML = `<div class="liste">${TEILE.map((t) => { const n = s[t.id] || 0, p = KK.teilPreis(f, t, n), voll = n >= KK.MAX_STUFE; return `<div><div><h3>${t.name}<small>${t.info}</small></h3><div class="stufen" role="img" aria-label="Stufe ${n} von 8">${Array.from({ length: 8 }, (_, q) => `<i class="${q < n ? 'an' : ''}"></i>`).join('')}</div></div><button data-teil="${t.id}" aria-label="${t.name} verbessern" ${voll || d.konto < p ? 'disabled' : ''}>${voll ? 'Fertig' : zahl(p)}</button></div>`; }).join('')}</div>`;
@@ -54,6 +59,7 @@
     $('ton').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>${d.ton ? '<path d="M17 9q2.5 3 0 6"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`; $('ton').setAttribute('aria-pressed', d.ton);
     const los = $('los'); los.disabled = !hat && d.konto < f.preis;
     los.textContent = hat ? 'Losfahren' : los.disabled ? `Noch ${zahl(f.preis - d.konto)} Kronkorken bis zum Kauf` : `${f.name} kaufen: ${zahl(f.preis)}`;
+    $('warnung').hidden = Stand.speicherbar;
     zeigeInhalt(rollen);
   };
   const oeffneMenue = () => { modus = 'menue'; Ton.stille(); $('hud').hidden = $('karte').hidden = true; $('menue').hidden = false; vorschau = Stand.d.fz; stelleHin(); zeigeMenue(true); };
@@ -64,6 +70,7 @@
     if (b.dataset.reiter) { reiter = b.dataset.reiter; if (vorschau !== d.fz) { vorschau = d.fz; stelleHin(); } return zeigeMenue(true); }
     if (b.dataset.strecke) { const s = finde(STRECKEN, b.dataset.strecke); if (!d.strecken[s.id]) { if (!kaufe(s.preis)) return Ton.pieps(170, 0.15, 'square', 0.12); d.strecken[s.id] = { rekord: 0, etappe: 0 }; } d.strecke = s.id; Stand.sichern(); stelleHin(); return zeigeMenue(); }
     if (b.dataset.fz) { vorschau = b.dataset.fz; if (d.fahrzeuge[vorschau]) { d.fz = vorschau; Stand.sichern(); } stelleHin(); return zeigeMenue(); }
+    if (b.dataset.figur) { d.figur = b.dataset.figur; Stand.sichern(); Ton.pieps(620, 0.1, 'triangle', 0.25, 880); return zeigeMenue(); }
     if (b.dataset.teil) { const t = finde(TEILE, b.dataset.teil), s = d.fahrzeuge[d.fz], n = s[t.id] || 0; if (n < KK.MAX_STUFE && kaufe(KK.teilPreis(finde(FAHRZEUGE, d.fz), t, n))) { s[t.id] = n + 1; Stand.sichern(); zeigeMenue(); document.querySelector(`[data-teil=${t.id}]`)?.focus({ preventScroll: true }); } return; }
     if (b.id === 'ton') { d.ton = !d.ton; Ton.setze(d.ton); Stand.sichern(); return zeigeMenue(); }
     if (b.id === 'los') { if (!d.fahrzeuge[vorschau]) { if (!kaufe(finde(FAHRZEUGE, vorschau).preis)) return; d.fahrzeuge[vorschau] = {}; d.fz = vorschau; Stand.sichern(); return zeigeMenue(); } starte(); }
@@ -99,8 +106,7 @@
     karte({ sprit: 'Tank leer', kopf: 'Aufs Dach gefallen', liegt: 'Festgefahren' }[fahrt.ende], `<p>${rek ? '' : `Rekord auf ${fahrt.strecke.name}: ${zahl(s.rekord)} m`}</p>${rek ? `<p class="neu">Neuer Rekord, ${zahl(Math.floor(fahrt.weite) - alt)} m weiter</p>` : ''}<dl>${zeilen.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dt class="summe">Kronkorken</dt><dd class="summe">+${zahl(fahrt.korken + extra)}</dd></dl>`, 'Nochmal fahren', rek ? 'rekord' : fahrt.ende);
   };
   let rekordStart = 0;
-  const SPRUCH = { sprit: '„Tanken? Das macht sonst mein Neffe.“', kopf: '„Die Frisur sitzt noch. Weiter!“', liegt: '„Hier parke ich jetzt.“', pause: '„Kurz die Brille putzen.“', rekord: '„Und das mit 78!“' };
-  const karte = (titel, text, knopf, art) => { const g = $('kGerda').getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ffc42e'; g.fillRect(0, 0, 220, 220); g.translate(118, 146); g.scale(185, 185); KK.zeichneGerda(g, 1, art === 'kopf' ? 'schreck' : art === 'rekord' ? 'jubel' : 'froh', null, 0.3); $('kSpruch').textContent = SPRUCH[art]; $('kTitel').textContent = titel; $('kText').innerHTML = text; $('kWeiter').textContent = knopf; $('karte').hidden = false; $('kWeiter').focus({ preventScroll: true }); };
+  const karte = (titel, text, knopf, art) => { const g = $('kFigur').getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); portraet(g, Stand.d.figur, 220, 220, art === 'kopf' ? 'schreck' : art === 'rekord' ? 'jubel' : 'froh'); $('kSpruch').textContent = `„${finde(FIGUREN, Stand.d.figur).sprueche[art]}“`; $('kTitel').textContent = titel; $('kText').innerHTML = text; $('kWeiter').textContent = knopf; $('karte').hidden = false; $('kWeiter').focus({ preventScroll: true }); };
   const pausiere = () => { if (modus !== 'fahrt') return; modus = 'pause'; gas = bremse = false; finger.clear(); tasten.clear(); pedale(); Ton.stille(); buche(); karte('Pause', `<p>${fahrt.strecke.name}, ${zahl(fahrt.weite)} m. Die gesammelten Kronkorken sind schon sicher.</p>`, 'Weiterfahren', 'pause'); };
   $('pause').addEventListener('click', pausiere);
   const weiter = () => { Ton.start(); if (modus === 'pause') { $('karte').hidden = true; modus = 'fahrt'; } else if (modus === 'ende') los(); };
@@ -141,12 +147,13 @@
       const a = fahrt.raeder[0]; if (!fahrt.ende) Ton.motor(Math.min(1.3, Math.abs(a.om * a.r) / fahrt.w.vmax), gas && fahrt.sprit > 0, fahrt.fz.masse);
       for (const r of fahrt.raeder) if (r.kontakt && (r.schlupf > 1.2 || Math.random() < fahrt.vx * 0.012) && staub.length < 50) { const s = Math.sin(fahrt.a), k = Math.cos(fahrt.a); staub.push({ x: fahrt.x + r.x * k - r.y * s - 0.1, y: fahrt.y + r.x * s + r.y * k - r.r * 0.9, vx: -1 - Math.random() * 1.5, vy: 0.6 + Math.random() * 1.4, r: 0.09 + Math.random() * 0.12, l: 1 }); }
       if (!fahrt.ende) pruefe(); anzeige();
+      if (uhr - gesichert > 5) { gesichert = uhr; buche(); }
       if (fahrt.ende && fahrt.zeit - fahrt.endeZeit > 1.1) schluss();
     } else if (modus === 'menue') fahrt.zeit += ruhig ? 0 : dt;
     for (const p of staub) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 2 * dt; p.l -= dt * 1.8; } staub = staub.filter((p) => p.l > 0);
     kamera(dt); wackel *= Math.exp(-dt * 9);
   };
-  const male = () => { c.save(); if (wackel > 0.3) c.translate(0, Math.sin(uhr * 55) * wackel); KK.zeichneSzene(c, w, h, fahrt.strecke, fahrt.boden, kam, uhr, fahrt, { menue: modus === 'menue', gas: gas && fahrt.sprit > 0, staub, rekord: rekordStart }); c.restore(); };
+  const male = () => { c.save(); if (wackel > 0.3) c.translate(0, Math.sin(uhr * 55) * wackel); KK.zeichneSzene(c, w, h, fahrt.strecke, fahrt.boden, kam, uhr, fahrt, { menue: modus === 'menue', gas: gas && fahrt.sprit > 0, staub, rekord: rekordStart, figur: Stand.d.figur }); c.restore(); };
   const bildlauf = (t) => { const dt = Math.min(0.1, (t - letzte) / 1000 || 0); letzte = t; if (modus === 'fahrt') { langsam = Math.max(0, langsam + (dt > 0.024 ? 1 : -0.5)); if (langsam > 45 && schaerfe > 1.1) { schaerfe *= 0.8; langsam = 0; groesse(); } } if (modus !== 'pause') { schritt(dt); male(); } else if (dt) male(); requestAnimationFrame(bildlauf); };
 
   document.querySelectorAll('.korken').forEach((el) => { const k = el.getContext('2d'); k.translate(33, 33); KK.zeichneKorken(k, 29, 0, false); });

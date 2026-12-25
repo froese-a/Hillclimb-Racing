@@ -2,8 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Gerda gibt Gas</title>
-<meta name="claude:search" content="Gerda gibt Gas ist ein 2D-Fahrspiel mit Hügeln und Federungsphysik: Gas und Bremse, Sprit, Kronkorken sammeln, Autos vom Kleinwagen bis zum Sportwagen kaufen, Teile tunen und Strecken freischalten. Gesteuert wird mit zwei Pedalen auf dem Touchscreen oder mit den Pfeiltasten. Am Steuer sitzt Gerda, eine rasante Dame mit Turmfrisur und Riesenbrille, in bunten, gezeichneten Landschaften. Hill driving game, Rennspiel, Physikspiel.">
+<title>Ridge Rascals</title>
+<meta name="claude:search" content="Ridge Rascals ist ein 2D-Fahrspiel mit Hügeln und Federungsphysik: Gas und Bremse, Sprit, Kronkorken sammeln, Autos vom Kleinwagen bis zum Sportwagen kaufen, Teile tunen und Strecken freischalten. Gesteuert wird mit zwei Pedalen auf dem Touchscreen oder mit den Pfeiltasten. Fünf wählbare Figuren, vorneweg der freche Rico mit Haartolle und Kaugummi, in bunten, gezeichneten Landschaften. Hill driving game, Rennspiel, Physikspiel.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#16323f">
@@ -15,13 +15,13 @@
 
 <main id="menue">
   <header>
-    <h1>Gerda gibt Gas</h1>
+    <h1>Ridge Rascals</h1>
     <p class="konto"><canvas width="66" height="66" class="korken"></canvas><b id="konto">0</b><span class="nur-leser">Kronkorken</span></p>
     <button id="ton" class="rund" aria-label="Ton"></button>
     <claude-share></claude-share>
   </header>
   <section id="buehne" aria-live="polite">
-    <div><h2 id="fzName"></h2><p id="fzInfo"></p></div>
+    <div><h2 id="fzName"></h2><p id="fzInfo"></p><p id="warnung" hidden>Dieser Browser speichert deinen Fortschritt nicht.</p></div>
   </section>
   <section id="tafel">
     <nav role="tablist" id="reiter"></nav>
@@ -42,7 +42,7 @@
 </section>
 
 <section id="karte" hidden role="dialog" aria-modal="true" aria-labelledby="kTitel"><div>
-  <div class="kopf"><canvas id="kGerda" width="220" height="220"></canvas><div><h2 id="kTitel"></h2><p id="kSpruch"></p></div></div><div id="kText"></div>
+  <div class="kopf"><canvas id="kFigur" width="220" height="220"></canvas><div><h2 id="kTitel"></h2><p id="kSpruch"></p></div></div><div id="kText"></div>
   <button id="kWeiter" class="gross"></button><button id="kMenue" class="leise">Zur Werkstatt</button>
 </div></section>
 
