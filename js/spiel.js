@@ -14,7 +14,7 @@
   const kamera = (dt) => {
     const menue = modus === 'menue', q = quer(); let ziel;
     if (menue) {
-      const t = $('buehne').getBoundingClientRect(), z = Math.min(t.width / 4.9, Math.max(90, t.height - $('fzName').parentElement.offsetHeight - 12) / 2.35, 120);
+      const t = $('buehne').getBoundingClientRect(), z = Math.min(t.width / 4.9, Math.max(90, t.height - $('fzName').parentElement.offsetHeight - 12) / 2.75, 120);
       ziel = { x: fahrt.x, y: fahrt.y - 0.75, z, ax: (t.left + t.width / 2) / w, ay: (t.bottom - Math.min(46, t.height * 0.16)) / h };
       kam = ziel; return;
     }
