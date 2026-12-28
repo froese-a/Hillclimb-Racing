@@ -36,7 +36,7 @@
       this.d = 2 * this.w.daempfung * Math.sqrt(this.k * this.m / n);
       this.raeder = fz.raeder.map((r) => ({ ...r, c: 0, om: 0, phi: 0, kontakt: false, I: 0.045 * this.m * (r.r / 0.36) ** 2, schlupf: 0 }));
       this.sprit = 1; this.zeit = 0; this.weite = 0; this.korken = 0; this.saltos = 0; this.luft = 0; this.kannen = 0; this.maennchen = 0; this.bonus = 0;
-      this.luftZeit = 0; this.luftWinkel = 0; this.luftMax = 0; this.hinterZeit = 0; this.stillZeit = 0; this.stoss = 0;
+      this.luftZeit = 0; this.luftWinkel = 0; this.luftMax = 0; this.gasMit = this.bremseMit = this.lenkt = this.aufliegt = false; this.hinterZeit = 0; this.stillZeit = 0; this.stoss = 0;
       this.ende = null; this.ereignisse = [];
       this.dinge = []; this.gelegt = 14; this.kanneBei = 65; this.kanneNr = 0; this.gruppe = 0;
       this.legen(120);
@@ -76,6 +76,8 @@
       const tempo = this.vx * cos + this.vy * sin;
       const rueck = bremse && !gas && tempo < 0.8 && this.sprit > 0;
       let boden = 0, hinten = false, vorn = false;
+      // In der Luft dreht nur ein Pedal, das dort neu gedrückt wurde. Wer mit Vollgas über eine Kuppe springt, macht so keinen ungewollten Salto
+      if (!gas || this.aufliegt) this.gasMit = false; if (!bremse || this.aufliegt) this.bremseMit = false;
 
       for (const r of this.raeder) {
         const rx = r.x * cos - r.y * sin, ry = r.x * sin + r.y * cos, hx = this.x + rx, hy = this.y + ry;
@@ -92,7 +94,7 @@
         if (gas) mom = w.kraft * this.m * r.a * r.r * Math.max(0, 1 - Math.max(0, r.om) / omMax);
         else if (rueck) mom = -w.kraft * 0.6 * this.m * r.a * r.r * Math.max(0, 1 + Math.min(0, r.om) / (omMax * 0.35));
         r.om += (mom * dt) / r.I;
-        this.va += (mom * dt) / this.I * (tief > 0 ? 0.55 : 0.15);
+        this.va += (mom * dt) / this.I * (tief > 0 ? 0.55 : this.gasMit || this.bremseMit ? 0 : 0.15);
         if (bremse && !rueck) { const max = (9 * this.m * r.r * dt) / this.raeder.length / r.I, vor = r.om; r.om -= Math.sign(r.om) * Math.min(Math.abs(r.om), max); this.va += tief > 0 ? ((r.om - vor) * r.I) / this.I : 0; }
 
         r.kontakt = tief > 0;
@@ -119,9 +121,11 @@
       if (this.spoilerWeg && gas && hinten) { const steil = this.a - Math.atan(b.steigung(this.x)); this.va += Math.max(0, 1 - Math.max(0, steil) / KK.WHEELIE[1]) * KK.WHEELIE[0] * Math.min(1, g / 9.8) * dt; }
 
       if (!boden) {
-        if (gas) this.va += w.luft * dt; else if (bremse) this.va -= w.luft * dt;
-        this.va *= 1 - 0.5 * dt;
-      } else this.va *= 1 - 0.9 * dt;
+        const dreh = gas && !this.gasMit ? 1 : bremse && !gas && !this.bremseMit ? -1 : 0;
+        if (dreh) this.lenkt = true;
+        this.va += dreh * w.luft * dt;
+        this.va *= 1 - (this.lenkt ? 0.5 : 2.5) * dt; // ohne eigenes Zutun beruhigt sich der Schwung vom Absprung
+      } else { this.va *= 1 - 0.9 * dt; this.gasMit = !!gas; this.bremseMit = !!bremse; this.lenkt = false; }
       this.va = Math.max(-9, Math.min(9, this.va));
       const zug = 1 - 0.012 * dt * Math.hypot(this.vx, this.vy); this.vx *= zug; this.vy *= zug;
 
@@ -144,6 +148,7 @@
         const Jt = Math.max(-0.35 * J, Math.min(0.35 * J, -vt / (1 / this.m + (rt * rt) / this.I)));
         this.schub(nx * J + tx * Jt, ny * J + ty * Jt, rx, ry);
       }
+      this.aufliegt = auf;
       this.spoilerFrei = spoilerAuf ? 0 : this.spoilerFrei + dt;
       if (this.spoilerSchaden >= KK.SPOILER_HALT && !this.spoilerWeg) {
         const [px, py] = this.spoilerPunkt; this.spoilerWeg = true; this.huelle.pop();

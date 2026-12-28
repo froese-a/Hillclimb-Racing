@@ -106,7 +106,7 @@
     fahrt = new Fahrt(finde(STRECKEN, d.strecke), finde(FAHRZEUGE, d.fz), d.fahrzeuge[d.fz]);
     tacho.start(fahrt); modus = 'fahrt'; kam = null; staub = []; rest = 0; gebucht = 0; etappen = 0; erledigt = []; etappeStart = d.strecken[d.strecke].etappe; gas = bremse = false; pedale();
     $('menue').hidden = $('karte').hidden = true; $('hud').hidden = false; $('ruf').innerHTML = '';
-    if (!d.gesamt) ruf('Rechts Gas, links Bremse. In der Luft drehst du damit.');
+    if (!d.gesamt) ruf('Rechts Gas, links Bremse. Für einen Salto in der Luft neu drücken.');
   };
   const ruf = (t) => { const p = document.createElement('p'); p.textContent = t; $('ruf').append(p); while ($('ruf').children.length > 3) $('ruf').firstChild.remove(); setTimeout(() => p.remove(), 1800); };
   // Eingesammeltes sofort gutschreiben, damit beim Schließen der Seite nichts verloren geht
