@@ -44,7 +44,7 @@
 
     melde(typ, daten) { this.ereignisse.push({ typ, ...daten }); }
 
-    // Kronkorken und Kanister voraus verteilen, immer gleich je Strecke
+    // Taler und Kanister voraus verteilen, immer gleich je Strecke
     legen(bis) {
       const h = (n) => KK.hash(n + 5000 + KK.STRECKEN.indexOf(this.strecke) * 1000);
       while (this.gelegt < bis) {

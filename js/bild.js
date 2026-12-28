@@ -76,12 +76,15 @@
 
   Object.assign(KK, { DING, MARKE });
 
-  KK.zeichneKorken = (c, r, stufe, gross) => {
-    const [hell, mittel, dunkel] = [['#ff9d76', '#ec5a35', '#a93117'], ['#8ed6f7', '#2f94d0', '#175a92'], ['#fff0a0', '#ffc42e', '#c07f06'], ['#d6a8f7', '#9453d6', '#5a2a95']][stufe];
-    const zack = (q, farbe, dy = 0) => voll(c, farbe, (c) => { for (let i = 0; i <= 42; i++) { const a = (i * TAU) / 42; c.lineTo(Math.cos(a) * r * q * (i % 2 ? 1 : 0.88), dy + Math.sin(a) * r * q * (i % 2 ? 1 : 0.88)); } c.closePath(); });
-    zack(1, dunkel, r * 0.08); zack(1, lauf(c, -r, r, hell, mittel, dunkel)); kreis(c, 0, 0, r * 0.7, dunkel); kreis(c, 0, r * 0.03, r * 0.66, lauf(c, -r * 0.6, r * 0.7, '#ffffff', '#e2e6ee'));
-    voll(c, mittel, (c) => { if (gross) for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, q = r * (i % 2 ? 0.22 : 0.5); c.lineTo(Math.cos(a) * q, r * 0.03 + Math.sin(a) * q); } else { c.moveTo(-r * 0.46, r * 0.28); c.lineTo(-r * 0.06, -r * 0.36); c.lineTo(r * 0.12, -r * 0.05); c.lineTo(r * 0.22, -r * 0.18); c.lineTo(r * 0.48, r * 0.28); } c.closePath(); });
-    oval(c, -r * 0.34, -r * 0.5, r * 0.26, r * 0.1, 'rgba(255,255,255,.75)', -0.6);
+  KK.zeichneTaler = (c, r, stufe, gross) => {
+    // Kupfer, Silber, Gold, Violett: je weiter die Strecke, desto wertvoller
+    const [hell, mittel, dunkel] = [['#ffc49a', '#dc8148', '#8c4418'], ['#ffffff', '#b9c6d2', '#667685'], ['#fff3a8', '#ffc42e', '#b87404'], ['#ecd0ff', '#a767e6', '#5a2a95']][stufe];
+    kreis(c, 0, r * 0.09, r, dunkel); kreis(c, 0, 0, r, lauf(c, -r, r, hell, mittel, dunkel));
+    c.beginPath(); for (let i = 0; i < 36; i++) { const a = (i * TAU) / 36; c.moveTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86); c.lineTo(Math.cos(a) * r * 0.97, Math.sin(a) * r * 0.97); } c.strokeStyle = dunkel; c.globalAlpha *= 0.55; c.lineWidth = r * 0.05; c.stroke(); c.globalAlpha /= 0.55;
+    kreis(c, 0, 0, r * 0.78, dunkel); kreis(c, 0, r * 0.04, r * 0.74, lauf(c, -r * 0.7, r * 0.8, mittel, hell));
+    const bild = (dy, farbe) => voll(c, farbe, (c) => { if (gross) for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, q = r * (i % 2 ? 0.24 : 0.56); c.lineTo(Math.cos(a) * q, dy + Math.sin(a) * q); } else { c.moveTo(-r * 0.5, dy + r * 0.32); c.lineTo(-r * 0.08, dy - r * 0.42); c.lineTo(r * 0.12, dy - r * 0.07); c.lineTo(r * 0.24, dy - r * 0.22); c.lineTo(r * 0.52, dy + r * 0.32); } c.closePath(); });
+    bild(r * 0.05, hell); bild(0, dunkel);
+    oval(c, -r * 0.4, -r * 0.55, r * 0.26, r * 0.1, 'rgba(255,255,255,.75)', -0.6);
   };
   KK.zeichneKanne = (c) => {
     linie(c, [[-0.2, -0.45], [-0.2, -0.62], [0.1, -0.62], [0.1, -0.45]], '#7e1015', 0.09); linie(c, [[0.24, -0.42], [0.42, -0.62]], '#2b3038', 0.12);
@@ -157,7 +160,7 @@
       if (d.x < links || d.x > rechts || extra.menue) continue;
       const weg = d.weg ? (fahrt.zeit - d.wegZeit) * 4 : 0; if (weg >= 1) continue;
       if (d.art === 'kanne') { const g = c.createRadialGradient(X(d.x), Y(d.y), 0, X(d.x), Y(d.y), k.z * 1.2); g.addColorStop(0, 'rgba(255,240,190,.75)'); g.addColorStop(1, 'rgba(255,240,190,0)'); c.globalAlpha = 1 - weg; kreis(c, X(d.x), Y(d.y), k.z * 1.2, g); }
-      c.globalAlpha = 1 - weg; inMeter(d.x, d.y + weg * 1.4 + Math.sin(t * 3 + d.x) * 0.06, (c) => { if (d.art === 'kanne') KK.zeichneKanne(c); else { c.scale(Math.cos(t * 2 + d.x * 0.3) * 0.15 + 0.88, 1); KK.zeichneKorken(c, d.gross ? 0.48 : 0.34, d.stufe, d.gross); } }); c.globalAlpha = 1;
+      c.globalAlpha = 1 - weg; inMeter(d.x, d.y + weg * 1.4 + Math.sin(t * 3 + d.x) * 0.06, (c) => { if (d.art === 'kanne') KK.zeichneKanne(c); else { c.scale(Math.cos(t * 2 + d.x * 0.3) * 0.15 + 0.88, 1); KK.zeichneTaler(c, d.gross ? 0.48 : 0.34, d.stufe, d.gross); } }); c.globalAlpha = 1;
     }
     // Schatten folgt dem Gelände und wird mit der Höhe blasser
     const luft = Math.max(0, fahrt.y - boden.hoehe(fahrt.x) - 0.9), breit = Math.abs(fahrt.fz.raeder[0].x) + 0.75;

@@ -1,5 +1,5 @@
 // 20 weitere Strecken: Höhenprofile und Fahrwerte. Aussehen in streckenbild.js.
-// Neue Strecken immer hinten anfügen, die Lage der Kronkorken hängt an der Reihenfolge.
+// Neue Strecken immer hinten anfügen, die Lage der Taler hängt an der Reihenfolge.
 (() => {
   const KK = (globalThis.KK ||= {}), { hash, rausch, rampe } = KK;
   const schwer = (x, l) => rampe(x, 8, 45) * (0.85 + 0.8 * Math.min(4, x / l));

@@ -106,7 +106,7 @@
   // Aufträge gelten immer für eine einzelne Fahrt; feld verweist auf die Fahrtstatistik.
   KK.AUFTRAEGE = [
     { id: 'weit', feld: 'weite', ziel: (n) => 250 + 150 * n, text: (z) => `Fahr ${z} m weit` },
-    { id: 'korken', feld: 'korken', ziel: (n) => 200 + 250 * n, text: (z) => `Sammle ${z} Kronkorken` },
+    { id: 'korken', feld: 'korken', ziel: (n) => 200 + 250 * n, text: (z) => `Sammle ${z} Taler` },
     { id: 'salto', feld: 'saltos', ziel: (n) => 1 + n, text: (z) => (z === 1 ? 'Lande einen Salto' : `Lande ${z} Saltos`) },
     { id: 'luft', feld: 'luft', ziel: (n) => 1.5 + 0.5 * n, text: (z) => `Bleib ${String(z).replace('.', ',')} s am Stück in der Luft` },
     { id: 'kannen', feld: 'kannen', ziel: (n) => 3 + 2 * n, text: (z) => `Schnapp dir ${z} Spritkanister` },
