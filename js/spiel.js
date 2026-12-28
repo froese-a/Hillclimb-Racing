@@ -92,7 +92,7 @@
   const starte = () => {
     const d = Stand.d; Ton.start(); Ton.setze(d.ton);
     fahrt = new Fahrt(finde(STRECKEN, d.strecke), finde(FAHRZEUGE, d.fz), d.fahrzeuge[d.fz]);
-    modus = 'fahrt'; kam = null; staub = []; rest = 0; gebucht = 0; etappen = 0; erledigt = []; etappeStart = d.strecken[d.strecke].etappe; gas = bremse = false; pedale();
+    tacho.start(fahrt); modus = 'fahrt'; kam = null; staub = []; rest = 0; gebucht = 0; etappen = 0; erledigt = []; etappeStart = d.strecken[d.strecke].etappe; gas = bremse = false; pedale();
     $('menue').hidden = $('karte').hidden = true; $('hud').hidden = false; $('ruf').innerHTML = '';
     if (!d.gesamt) ruf('Rechts Gas, links Bremse. In der Luft drehst du damit.');
   };
@@ -144,10 +144,12 @@
 
   // --- Bildschleife: feste Physikschritte, Bild so oft wie möglich
   const DT = 1 / 240;
-  const anzeige = () => {
+  const tacho = new KK.Tacho($('tacho'));
+  const anzeige = (dt = 0) => {
     const f = fahrt, n = (Math.floor(f.weite / KK.ETAPPE) + 1) * KK.ETAPPE;
     $('weite').textContent = `${zahl(Math.floor(f.weite))} m`; $('etappe').textContent = `nächste Fahne ${zahl(n)} m`; $('lauf').textContent = zahl(Stand.d.konto + f.korken - gebucht); // Gesamtkonto samt dem, was noch nicht gutgeschrieben ist
     $('sprit').style.transform = `scaleX(${f.sprit})`; $('sprit').parentElement.classList.toggle('leer', f.sprit < 0.25); $('spritText').textContent = f.sprit <= 0 ? 'Tank leer' : f.sprit < 0.25 ? 'Sprit wird knapp' : 'Sprit';
+    tacho.zeige(f, gas, dt);
   };
   const schritt = (dt) => {
     uhr += dt;
@@ -159,7 +161,7 @@
       if (fahrt.stoss > 4) { Ton.stoss(fahrt.stoss); if (!ruhig) wackel = Math.min(9, fahrt.stoss * 0.8); } fahrt.stoss = 0;
       const a = fahrt.raeder[0]; if (!fahrt.ende) Ton.motor(Math.min(1.3, Math.abs(a.om * a.r) / fahrt.w.vmax), gas && fahrt.sprit > 0, fahrt.fz.masse);
       for (const r of fahrt.raeder) if (r.kontakt && (r.schlupf > 1.2 || Math.random() < fahrt.vx * 0.012) && staub.length < 50) { const s = Math.sin(fahrt.a), k = Math.cos(fahrt.a); staub.push({ x: fahrt.x + r.x * k - r.y * s - 0.1, y: fahrt.y + r.x * s + r.y * k - r.r * 0.9, vx: -1 - Math.random() * 1.5, vy: 0.6 + Math.random() * 1.4, r: 0.09 + Math.random() * 0.12, l: 1 }); }
-      if (!fahrt.ende) pruefe(); anzeige();
+      if (!fahrt.ende) pruefe(); anzeige(dt);
       if (uhr - gesichert > 5) { gesichert = uhr; buche(); }
       if (fahrt.ende && fahrt.zeit - fahrt.endeZeit > 1.1) schluss();
     } else if (modus === 'menue') fahrt.zeit += ruhig ? 0 : dt;

@@ -18,6 +18,7 @@ Ein 2D-Fahrspiel mit Hügeln, Federung und Tuning für Handy und Computer. Eigen
 | `js/flottebild.js` | Zeichnungen der weiteren Fahrzeuge |
 | `js/bild.js` | Landschaften |
 | `js/streckenbild.js` | Aussehen der weiteren Strecken |
+| `js/tacho.js` | Drehzahl, Tempo und Tank im Querformat |
 | `js/ton.js` | Geräusche |
 | `js/stand.js` | Spielstand |
 | `js/spiel.js` | Werkstatt, Eingabe, Ablauf |
