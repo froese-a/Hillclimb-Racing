@@ -36,7 +36,7 @@
       this.d = 2 * this.w.daempfung * Math.sqrt(this.k * this.m / n);
       this.raeder = fz.raeder.map((r) => ({ ...r, c: 0, om: 0, phi: 0, kontakt: false, I: 0.045 * this.m * (r.r / 0.36) ** 2, schlupf: 0 }));
       this.sprit = 1; this.zeit = 0; this.weite = 0; this.korken = 0; this.saltos = 0; this.luft = 0; this.kannen = 0; this.maennchen = 0; this.bonus = 0;
-      this.luftZeit = 0; this.luftWinkel = 0; this.luftMax = 0; this.hinterZeit = 0; this.stillZeit = 0; this.stoss = 0;
+      this.luftZeit = 0; this.absprung = this.absprungA = 0; this.luftMax = 0; this.hinterZeit = 0; this.stillZeit = 0; this.stoss = 0;
       this.ende = null; this.ereignisse = [];
       this.dinge = []; this.gelegt = 14; this.kanneBei = 65; this.kanneNr = 0; this.gruppe = 0;
       this.legen(120);
@@ -156,14 +156,20 @@
       if (this.ende) return;
 
       // Kunststücke
-      // Setzt nur die Karosserie auf, bleibt der Sprung offen: Fängt sich das Fahrzeug noch auf den Rädern, zählen alle vollen Drehungen
-      if (!boden && !auf) { this.luftZeit += dt; this.luftWinkel += this.va * dt; this.luftMax = Math.max(this.luftMax, Math.abs(this.luftWinkel)); }
-      else if (boden && this.luftZeit > 0) {
-        const runde = 2 * Math.PI, s = Math.max(Math.floor(this.luftMax / runde), Math.floor((Math.abs(this.luftWinkel) + 1.1) / runde));
-        this.luft = Math.max(this.luft, this.luftZeit);
-        if (s > 0) { this.saltos += s; this.lohn(s > 1 ? `${s}-facher Salto` : 'Salto', 120 * s * s); }
-        else if (this.luftZeit > 1) this.lohn('Luftsprung', Math.round(this.luftZeit * 3) * 10);
-        this.luftZeit = this.luftWinkel = this.luftMax = 0;
+      // Ein Sprung bleibt offen, bis das Fahrzeug wieder auf den Rädern steht. Ob vorher Nase, Heck oder ein einzelnes Rad aufsetzt, ist egal.
+      // lage: Winkel zum Hang. Gezählt werden volle Drehungen zwischen Absprung und sicherem Stand.
+      const lage = this.a - Math.atan(b.steigung(this.x)), schief = Math.abs(Math.atan2(Math.sin(lage), Math.cos(lage)));
+      if (!boden && !auf) this.luftZeit += dt;
+      if (!this.luftZeit) { this.absprung = lage; this.absprungA = this.a; this.luftMax = 0; }
+      else {
+        this.luftMax = Math.max(this.luftMax, Math.abs(this.a - this.absprungA));
+        if (boden && ((hinten && vorn) || schief < 0.8)) {
+          const runde = 2 * Math.PI, s = Math.max(Math.floor(this.luftMax / runde), Math.round(Math.abs(lage - this.absprung) / runde));
+          this.luft = Math.max(this.luft, this.luftZeit);
+          if (s > 0) { this.saltos += s; this.lohn(s > 1 ? `${s}-facher Salto` : 'Salto', 120 * s * s); }
+          else if (this.luftZeit > 1) this.lohn('Luftsprung', Math.round(this.luftZeit * 3) * 10);
+          this.luftZeit = 0;
+        }
       }
       if (hinten && !vorn && this.vx > 1.5) { this.hinterZeit += dt; this.maennchen += dt; }
       else if (vorn || !hinten) { if (this.hinterZeit > 1.2) this.lohn('Wheelie', Math.round(this.hinterZeit * 2) * 10); this.hinterZeit = 0; }
