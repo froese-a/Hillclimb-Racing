@@ -11,6 +11,17 @@
   const groesse = () => { const r = Math.min(schaerfe, devicePixelRatio || 1); w = innerWidth; h = innerHeight; bild.width = w * r; bild.height = h * r; c.setTransform(r, 0, 0, r, 0, 0); };
   addEventListener('resize', groesse); groesse();
   const quer = () => w > h && h <= 560;
+  // Querformat: Der Boden hinter dem Tacho soll immer über dessen Oberkante liegen. Erst rückt das Bild nach oben, dann wird weiter herausgezoomt.
+  const freieSicht = (k) => {
+    const t = $('tacho'), oben = h - t.offsetHeight - 22, halb = t.offsetWidth / 2 + 14, hoechstens = 0.46, mindestens = 0.3;
+    for (let n = 0; n < 6; n++) {
+      let tief = 0; const mitte = k.x + (0.5 - k.ax) * (w / k.z), rand = halb / k.z;
+      for (let i = 0; i <= 10; i++) tief = Math.max(tief, k.y - fahrt.boden.hoehe(mitte + rand * (i / 4 - 1))); // reicht etwas weiter nach vorn, damit die Kamera rechtzeitig reagiert
+      k.ay = Math.min(hoechstens, Math.max(mindestens, (oben - tief * k.z) / h));
+      if (k.ay * h + tief * k.z <= oben + 1 || n === 5) return;
+      k.z *= 0.9;
+    }
+  };
   const kamera = (dt) => {
     const menue = modus === 'menue', q = quer(); let ziel;
     if (menue) {
@@ -18,11 +29,12 @@
       ziel = { x: fahrt.x, y: fahrt.y - 0.75, z, ax: (t.left + t.width / 2) / w, ay: (t.bottom - Math.min(46, t.height * 0.16)) / h };
       kam = ziel; return;
     }
-    const v = Math.max(0, fahrt.vx), z = Math.min(w / 12.5, h / (q ? 8.6 : 12), 62) * (1 - Math.min(0.26, v * 0.011));
-    ziel = { x: fahrt.x + Math.min(2.2, v * 0.1), y: fahrt.y, z, ax: q ? 0.36 : 0.32, ay: q ? 0.56 : 0.54 };
+    const v = Math.max(0, fahrt.vx), z = Math.min(w / 12.5, h / (q ? 10.4 : 12), 62) * (1 - Math.min(0.26, v * 0.011));
+    ziel = { x: fahrt.x + Math.min(2.2, v * 0.1), y: fahrt.y, z, ax: q ? 0.36 : 0.32, ay: 0.54 };
+    if (w > h) freieSicht(ziel);
     if (!kam || kam.neu) { kam = ziel; return; }
     const f = (s) => 1 - Math.exp(-dt * s);
-    kam.x += (ziel.x - kam.x) * f(14); kam.y += (ziel.y - kam.y) * f(9); kam.z += (ziel.z - kam.z) * f(1.6); kam.ax = ziel.ax; kam.ay = ziel.ay;
+    kam.x += (ziel.x - kam.x) * f(14); kam.y += (ziel.y - kam.y) * f(9); kam.z += (ziel.z - kam.z) * f(ziel.z < kam.z && w > h ? 5 : 1.6); kam.ax = ziel.ax; kam.ay += (ziel.ay - kam.ay) * f(5);
   };
 
   // --- Werkstatt
@@ -175,5 +187,5 @@
   Ton.an = Stand.d.ton; oeffneMenue(); requestAnimationFrame(bildlauf);
   Stand.verbinden(() => { if (modus === 'menue') oeffneMenue(); });
   // Für automatische Tests
-  KK.test = { get fahrt() { return fahrt; }, get modus() { return modus; }, druecke(g, b) { gas = g; bremse = b; pedale(); }, laufe(sek) { for (let i = 0; i < sek * 60; i++) schritt(1 / 60); male(); } };
+  KK.test = { get fahrt() { return fahrt; }, get kamera() { return kam; }, get modus() { return modus; }, druecke(g, b) { gas = g; bremse = b; pedale(); }, laufe(sek) { for (let i = 0; i < sek * 60; i++) schritt(1 / 60); male(); } };
 }
