@@ -55,8 +55,8 @@
   KK.teileFuer = (fz) => KK.TEILE.filter((t) => t.id !== 'spoiler' || fz.spoiler);
   KK.teilPreis = (fz, teil, stufe) => Math.round((teil.basis * fz.tuning * Math.pow(1.48, stufe)) / 10) * 10;
 
-  // Maße des Spoilers je Tuningstufe (y nach unten): Blattmitte X/Y, Länge b, Anzahl der Blätter. Er hält 3 Landungen aus.
-  KK.SPOILER_HALT = 3;
+  // Maße des Spoilers je Tuningstufe (y nach unten): Blattmitte X/Y, Länge b, Anzahl der Blätter. SPOILER_HALT: so viele Landungen hält er aus.
+  KK.SPOILER_HALT = 10;
   KK.WHEELIE = [12, 0.7]; // Drehschub ohne Spoiler in rad/s² und Winkel, ab dem er aufhört
   KK.spoilerMass = ([x, y, , grund = 0.17], n) => ({ X: x - 0.08 - 0.012 * n, Y: y - grund - 0.034 * n, b: 0.5 + 0.045 * n, blaetter: 1 + (n >= 4) + (n >= 6) });
 

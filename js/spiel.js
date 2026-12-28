@@ -92,7 +92,7 @@
   const starte = () => {
     const d = Stand.d; Ton.start(); Ton.setze(d.ton);
     fahrt = new Fahrt(finde(STRECKEN, d.strecke), finde(FAHRZEUGE, d.fz), d.fahrzeuge[d.fz]);
-    tacho.start(fahrt); modus = 'fahrt'; kam = null; staub = []; rest = 0; gebucht = 0; etappen = 0; erledigt = []; etappeStart = d.strecken[d.strecke].etappe; gas = bremse = false; pedale();
+    spoilerRuf = ''; tacho.start(fahrt); modus = 'fahrt'; kam = null; staub = []; rest = 0; gebucht = 0; etappen = 0; erledigt = []; etappeStart = d.strecken[d.strecke].etappe; gas = bremse = false; pedale();
     $('menue').hidden = $('karte').hidden = true; $('hud').hidden = false; $('ruf').innerHTML = '';
     if (!d.gesamt) ruf('Rechts Gas, links Bremse. In der Luft drehst du damit.');
   };
@@ -103,7 +103,7 @@
     if (e.typ === 'korken') { kette = uhr - ketteZeit < 0.6 ? kette + 1 : 0; ketteZeit = uhr; Ton.korken(kette); }
     else if (e.typ === 'kanne') { Ton.kanne(); ruf('Vollgetankt'); }
     else if (e.typ === 'trick') { Ton.trick(); ruf(`${e.text} +${zahl(e.wert)}`); }
-    else if (e.typ === 'spoiler') { Ton.pieps(e.rest > 0 ? 240 : 160, 0.18, 'square', 0.16, 70); ruf(e.rest > 1 ? 'Autsch, der Spoiler wackelt' : e.rest === 1 ? 'Spoiler hängt an einer Schraube' : 'Spoiler ab! Achtung, Wheelie'); }
+    else if (e.typ === 'spoiler') { Ton.pieps(e.rest > 0 ? 240 : 160, 0.18, 'square', 0.16, 70); const s = e.rest <= 0 ? 'Spoiler ab! Achtung, Wheelie' : e.rest <= 2 ? 'Spoiler hängt an einer Schraube' : e.rest <= KK.SPOILER_HALT / 2 ? 'Autsch, der Spoiler wackelt' : ''; if (s && s !== spoilerRuf) ruf(s); spoilerRuf = s; }
     else if (e.typ === 'ende') { Ton.stille(); Ton.aus(); }
   };
   const pruefe = () => {
@@ -118,7 +118,7 @@
     const zeilen = [['Strecke', `${zahl(Math.floor(fahrt.weite))} m`], ['Gesammelt', zahl(fahrt.korken - fahrt.bonus - etappen)], ['Kunststücke', zahl(fahrt.bonus)]]; if (etappen) zeilen.push(['Neue Etappen', zahl(etappen)]); if (extra) zeilen.push(['Aufträge', zahl(extra)]);
     karte({ sprit: 'Tank leer', kopf: 'Aufs Dach gefallen', liegt: 'Festgefahren' }[fahrt.ende], `<p>${rek ? '' : `Rekord auf ${fahrt.strecke.name}: ${zahl(s.rekord)} m`}</p>${rek ? `<p class="neu">Neuer Rekord, ${zahl(Math.floor(fahrt.weite) - alt)} m weiter</p>` : ''}<dl>${zeilen.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dt class="summe">Kronkorken</dt><dd class="summe">+${zahl(fahrt.korken + extra)}</dd></dl>${fahrt.spoilerWeg ? '<p>Dein Spoiler ist bei der nächsten Fahrt wieder dran.</p>' : ''}`, 'Nochmal fahren', rek ? 'rekord' : fahrt.ende);
   };
-  let rekordStart = 0;
+  let rekordStart = 0, spoilerRuf = '';
   const karte = (titel, text, knopf, art) => { const g = $('kFigur').getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); portraet(g, Stand.d.figur, 220, 220, art === 'kopf' ? 'schreck' : art === 'rekord' ? 'jubel' : 'froh'); $('kSpruch').textContent = `„${finde(FIGUREN, Stand.d.figur).sprueche[art]}“`; $('kTitel').textContent = titel; $('kText').innerHTML = text; $('kWeiter').textContent = knopf; $('karte').hidden = false; $('kWeiter').focus({ preventScroll: true }); };
   const pausiere = () => { if (modus !== 'fahrt') return; modus = 'pause'; gas = bremse = false; finger.clear(); tasten.clear(); pedale(); Ton.stille(); buche(); karte('Pause', `<p>${fahrt.strecke.name}, ${zahl(fahrt.weite)} m. Die gesammelten Kronkorken sind schon sicher.</p>`, 'Weiterfahren', 'pause'); };
   $('pause').addEventListener('click', pausiere);

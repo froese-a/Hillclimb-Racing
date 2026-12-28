@@ -138,7 +138,7 @@
         auf = true;
         const nx = -st * nl, ny = nl, vx = this.vx - this.va * ry, vy = this.vy + this.va * rx, vn = vx * nx + vy * ny;
         const rn = rx * ny - ry * nx, J = Math.max(0, (-1.15 * vn + Math.min(2.5, t * 14)) / (1 / this.m + (rn * rn) / this.I));
-        if (p === this.spoilerPunkt) { spoilerAuf = true; if (this.spoilerFrei > 0.3 && vn < -0.8 && !this.ende) this.spoilerSchaden += vn < -8 ? 2 : 1, this.melde('spoiler', { rest: KK.SPOILER_HALT - this.spoilerSchaden }); }
+        if (p === this.spoilerPunkt) { spoilerAuf = true; if (this.spoilerFrei > 0.5 && vn < -2 && !this.ende) this.spoilerSchaden += vn < -11 ? 2 : 1, this.melde('spoiler', { rest: KK.SPOILER_HALT - this.spoilerSchaden }); }
         if (vn < -3) this.stoss = Math.max(this.stoss, -vn);
         const tx = ny, ty = -nx, vt = vx * tx + vy * ty, rt = rx * ty - ry * tx;
         const Jt = Math.max(-0.35 * J, Math.min(0.35 * J, -vt / (1 / this.m + (rt * rt) / this.I)));

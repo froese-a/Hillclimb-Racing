@@ -178,7 +178,7 @@
     if (n >= 8) { const an = 0.55 + 0.45 * Math.sin(t * 6), l = X - b * 0.56, g = c.createRadialGradient(l, Y, 0, l, Y, 0.4); g.addColorStop(0, `rgba(255,60,50,${0.6 * an})`); g.addColorStop(1, 'rgba(255,60,50,0)'); kreis(c, l, Y, 0.4, g); linie(c, [[l, Y - 0.34], [l + 0.03, Y + 0.05]], `rgba(255,90,70,${an})`, 0.05); }
   };
   // Am Fahrzeug: nach jeder Landung darauf hängt er schiefer und wackelt
-  const spoilerAm = (c, f, t) => { const s = f.fz.spoiler, k = f.spoilerSchaden || 0; if (!s || f.spoilerWeg) return; c.save(); c.translate(s[0], s[1]); c.rotate(-k * 0.13 + (k ? Math.sin(t * 31) * 0.03 * k : 0)); c.translate(-s[0], -s[1]); spoiler(c, s, f.spoiler || 0, t); c.restore(); };
+  const spoilerAm = (c, f, t) => { const s = f.fz.spoiler, k = (3 * (f.spoilerSchaden || 0)) / KK.SPOILER_HALT; if (!s || f.spoilerWeg) return; c.save(); c.translate(s[0], s[1]); c.rotate(-k * 0.13 + (k ? Math.sin(t * 31) * 0.03 * k : 0)); c.translate(-s[0], -s[1]); spoiler(c, s, f.spoiler || 0, t); c.restore(); };
   // Abgefallen: Ursprung ist die Blattmitte
   KK.zeichneSpoiler = (c, f) => { const s = f.fz.spoiler, m = KK.spoilerMass(s, f.spoiler); c.save(); c.rotate(-f.teil.a); c.translate(-m.X, -m.Y); spoiler(c, s, f.spoiler, f.zeit); c.restore(); };
   const laufwerk = (c, f) => {
