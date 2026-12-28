@@ -12,7 +12,15 @@
     // false, wenn der Browser nichts behalten kann, etwa im privaten Modus mancher Browser
     speicherbar: (() => { try { localStorage.setItem(NAME + '.probe', '1'); const ok = localStorage.getItem(NAME + '.probe') === '1'; localStorage.removeItem(NAME + '.probe'); return ok; } catch { return false; } })(),
     // zug zählt jede Änderung mit; der weiter gespielte Stand gewinnt beim Abgleich
-    sichern() { S.d.zug++; try { localStorage.setItem(NAME, JSON.stringify(S.d)); } catch {} offen = true; schiebe(); },
+    sichern() { if (globalThis.GamesKonto?.ruht) return; S.d.zug++; try { localStorage.setItem(NAME, JSON.stringify(S.d)); globalThis.GamesKonto?.gespeichert(); } catch {} offen = true; schiebe(); },
+    // Games-Konto: eine Anmeldung für alle Spiele. Die Datei kommt von der Games-Seite und fehlt ohne Internet.
+    games(beiAenderung) {
+      globalThis.GamesKonto?.spiel({
+        id: 'ridge-rascals', schluessel: NAME, beiAenderung,
+        beschreibe: (s) => { const n = Object.keys(s.fahrzeuge).length; return `${s.konto.toLocaleString('de-DE')} Taler und ${n} ${n === 1 ? 'Fahrzeug' : 'Fahrzeuge'}`; },
+        lohnt: (s) => s.gesamt > 0 || Object.keys(s.fahrzeuge).length > 1,
+      });
+    },
     async verbinden(neuGeladen) {
       try {
         const cl = globalThis.claude; if (!cl?.use) return;

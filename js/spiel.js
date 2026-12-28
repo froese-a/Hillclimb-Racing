@@ -173,6 +173,8 @@
 
   document.querySelectorAll('.korken').forEach((el) => { const k = el.getContext('2d'); k.translate(33, 33); KK.zeichneTaler(k, 28, 2, false); });
   Ton.an = Stand.d.ton; oeffneMenue(); requestAnimationFrame(bildlauf);
+  const GK = window.GamesKonto;
+  if (GK) { const k = $('kontoKnopf'); k.hidden = false; k.addEventListener('click', () => GK.oeffne()); Stand.games(() => k.classList.toggle('drin', !!GK.angemeldet())); }
   Stand.verbinden(() => { if (modus === 'menue') oeffneMenue(); });
   // Für automatische Tests
   KK.test = { get fahrt() { return fahrt; }, get modus() { return modus; }, druecke(g, b) { gas = g; bremse = b; pedale(); }, laufe(sek) { for (let i = 0; i < sek * 60; i++) schritt(1 / 60); male(); } };

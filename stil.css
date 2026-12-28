@@ -10,6 +10,7 @@ button:focus-visible{outline:4px solid var(--blau);outline-offset:2px}
 .nur-leser{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .korken{width:28px;height:28px;flex:none}
 .rund{width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none;box-shadow:0 3px 0 #16323f55}
+.konto{flex:none}#kontoKnopf.drin{background:var(--gelb)}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .gross{background:linear-gradient(#ff6a45,var(--rot));color:#fff;font-size:25px;min-height:58px;width:100%;border-radius:16px;box-shadow:0 5px 0 #a82616;text-shadow:0 2px #a82616}
 .gross:active{box-shadow:0 1px 0 #a82616;transform:translateY(4px)}
@@ -92,3 +93,4 @@ nav [aria-selected=true]{background:var(--tinte);color:#fff}
 }
 @media(min-width:760px) and (min-height:561px){#tafel{padding-inline:max(24px,calc(50vw - 560px))}.reihe{margin:0}header,#buehne{padding-inline:24px}h1{max-width:none}}
 @media(prefers-reduced-motion:reduce){#ruf p{animation-name:blass}@keyframes blass{0%,80%{opacity:1}100%{opacity:0}}}
+@media(max-width:400px),(orientation:landscape) and (max-width:700px) and (max-height:560px){header{gap:5px;padding-inline:10px}h1{font-size:20px}.konto{font-size:15px;gap:4px;padding:6px 10px 6px 6px}header claude-share:empty{display:none}}
