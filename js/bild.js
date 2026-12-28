@@ -163,6 +163,7 @@
     const luft = Math.max(0, fahrt.y - boden.hoehe(fahrt.x) - 0.9), breit = Math.abs(fahrt.fz.raeder[0].x) + 0.75;
     c.beginPath(); for (let i = -10; i <= 10; i++) { const x = fahrt.x + (i / 10) * breit; c.lineTo(X(x), Y(boden.hoehe(x) - 0.04)); } for (let i = 10; i >= -10; i--) { const x = fahrt.x + (i / 10) * breit; c.lineTo(X(x), Y(boden.hoehe(x) - 0.04 - 0.2 * Math.sqrt(1 - (i / 10) ** 2))); } c.fillStyle = `rgba(12,22,40,${0.38 / (1 + luft * 0.8)})`; c.fill();
     for (const p of extra.staub || []) { c.globalAlpha = p.l * 0.55; kreis(c, X(p.x), Y(p.y), k.z * p.r * (2 - p.l), st.gras[0]); } c.globalAlpha = 1;
+    if (fahrt.teil) inMeter(fahrt.teil.x, fahrt.teil.y, (c) => KK.zeichneSpoiler(c, fahrt));
     inMeter(fahrt.x, fahrt.y, (c) => KK.zeichneFahrzeug(c, fahrt, extra.gas, st.licht, extra.figur));
     wetter(c, w, h, st.wetter, t, k);
   };

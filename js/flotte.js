@@ -1,4 +1,4 @@
-// Die große Flotte: 50 weitere Fahrzeuge. Fahrwerte ergeben sich aus dem Preis und werden je Fahrzeug nachgeschärft.
+// Die große Flotte: 51 weitere Fahrzeuge. Fahrwerte ergeben sich aus dem Preis und werden je Fahrzeug nachgeschärft.
 // Maße in Metern, y nach unten (wie beim Zeichnen). Das Aussehen steht in flottebild.js.
 (() => {
   const KK = (globalThis.KK ||= {});
@@ -13,7 +13,7 @@
   // Abweichungen: k Kraft, v Tempo, t Tank, g Grip, l Luftdrehung, f Federweg (alles Faktoren), m Masse, u Bodenabstand der Radunterkante, rad Felgenart, kette [erstes, letztes Rad]
   const L = [
     ['knirps', 'Knirps', 'Stadtflitzer', 'Passt in jede Parklücke und auf jede Hügelkuppe.', 'pkw', 900, [[-0.72, 0.3], [0.74, 0.3]], pkw(-1, 1.08, -0.4, -0.45, -1.14, -0.98, -0.78, 0.2, 0.74), { m: 0.75, l: 1.25 }],
-    ['moped', 'Knatterroller', 'Motorroller', 'Leicht, kurz und nervös. Macht gern Männchen.', 'zwei', 1600, [[-0.66, 0.3, 2], [0.72, 0.3, 0.4]], offen(-1, 0.9, -0.18, -1.12, 0.95, 0.42, -0.72), { m: 0.6, l: 1.3, k: 1.1, rad: 'hell' }],
+    ['moped', 'Knatterroller', 'Motorroller', 'Leicht, kurz und nervös. Macht gern Wheelies.', 'zwei', 1600, [[-0.66, 0.3, 2], [0.72, 0.3, 0.4]], offen(-1, 0.9, -0.18, -1.12, 0.95, 0.42, -0.72), { m: 0.6, l: 1.3, k: 1.1, rad: 'hell' }],
     ['golf', 'Loch Neunzehn', 'Golfwagen', 'Gemütlich, leise und mit Dach gegen Sonnenbrand.', 'offen', 2100, [[-0.8, 0.28], [0.85, 0.28]], offen(-1.15, 1.2, -0.12, -0.92, 0.9, 0.42, -0.5), { v: 0.85, t: 1.15 }],
     ['rasen', 'Rasenrakete', 'Aufsitzmäher', 'Mäht den Hang, während du ihn hochfährst.', 'verrueckt', 2600, [[-0.62, 0.42, 2], [0.72, 0.26]], offen(-1.05, 1.15, -0.45, -1.02, 0.95, 0.22, -0.62), { v: 0.85, g: 1.15 }],
     ['taxi', 'Kurzstrecke', 'Taxi', 'Der Zähler läuft, der Umweg ist gratis.', 'pkw', 4200, [[-1.06, 0.34], [1.1, 0.34]], pkw(-1.62, 1.66, -0.38, -0.42, -1.04, -1.15, -0.72, 0.2, 0.8), {}],
@@ -62,6 +62,7 @@
     ['formel', 'Haarnadel', 'Formelwagen', 'Gebaut für glatten Asphalt. Viel Glück.', 'offen', 315000, [[-1.32, 0.38, 2.2], [1.36, 0.34, 0.3]], offen(-1.85, 2.1, -0.16, -0.62, 0.9, 0.2, -0.3, 0.36), { m: 0.85, v: 1.25, f: 0.8, u: 0.7, rad: 'dunkel' }],
     ['hyper', 'Überschall', 'Supersportwagen', 'Schon da, bevor du Gas gibst.', 'pkw', 340000, [[-1.16, 0.38, 1.6], [1.26, 0.36]], pkw(-1.78, 1.9, -0.22, -0.46, -0.84, -1.5, -0.46, 0.06, 0.92, 0.26), { k: 1.1, v: 1.25, rad: 'neon' }],
     ['bohrer', 'Zuckerwühler', 'Bohrraupe', 'Vorn ein Bohrer, hinten eine Staubwolke.', 'ketten', 375000, [[-1.15, 0.28], [-0.62, 0.28], [-0.08, 0.28], [0.46, 0.28], [1, 0.28]], offen(-1.6, 1.9, -0.12, -1.3, 0.98, 0.34, -0.86, 0.05), { m: 2.7, g: 1.8, k: 1.25, f: 1.2, kette: [0, 4] }],
+    ['saege', 'Kettensäge', 'Rennraupe', 'Klingt auch so. Unten Kette, hinten Spoiler.', 'ketten', 24000, [[-1.12, 0.25], [-0.56, 0.25], [0, 0.25], [0.56, 0.25], [1.12, 0.25]], pkw(-1.6, 1.72, -0.4, -0.5, -1.06, -1.2, -0.72, 0.1, 0.84, 0.08), { m: 1.3, g: 1.45, v: 1.15, k: 1.15, l: 1.1, kette: [0, 4] }],
   ];
   const klasse = { klein: 'pkw', kombi: 'pkw', transporter: 'laster', pickup: 'gelaende', gelaende: 'gelaende', sport: 'pkw' };
   for (const f of KK.FAHRZEUGE) { f.klasse = klasse[f.id]; f.mass = [3.4, -Math.min(...f.huelle.map((p) => -p[1]), -f.kopf[1] - 0.2)]; }
@@ -76,5 +77,8 @@
       kraft: (4.6 + 4.6 * q) * n('k'), vmax: (13.5 + 15 * q) * n('v'), tank: Math.round((17 + 6 * q) * n('t')), grip: (1.05 + 0.4 * q) * n('g'), luft: (3.7 + 1.1 * q) * n('l') * (lang > 3.8 ? 0.85 : 1), federweg: 0.26 * n('f'),
       raeder, huelle, kopf, form, kette: x.kette, rad: x.rad || 'standard', mass: [Math.max(lang, 2.6), form.h] });
   }
-  KK.KLASSEN = [['alle', 'Alle'], ['pkw', 'Autos'], ['laster', 'Laster und Busse'], ['gelaende', 'Gelände'], ['ketten', 'Ketten'], ['zwei', 'Zweiräder'], ['offen', 'Offen'], ['verrueckt', 'Verrückt']];
+  // Ab Werk mit Spoiler: [x, y des Fußes, Farbe, Grundhöhe]. Nur diese Fahrzeuge können ihn tunen.
+  const SPOILER = { sport: [-1.5, -0.4, '#22262d'], rallye: [-1.34, -0.46, '#1d56b8'], wanne: [-1.42, -0.5, '#e3b53a'], coupe: [-1.5, -0.4, '#5661b0'], muscle: [-1.56, -0.4, '#22262d'], hotrod: [-1.42, -0.4, '#ffb01c'], kart: [-1.02, -0.1, '#d93a2b', 0.36], drift: [-1.42, -0.44, '#4ff0d0'], formel: [-1.58, 0.05, '#d93a2b', 0.6], hyper: [-1.6, -0.44, '#1b1f26'], saege: [-1.42, -0.46, '#ff7a1c'] };
+  for (const f of KK.FAHRZEUGE) if (SPOILER[f.id]) f.spoiler = SPOILER[f.id];
+  KK.KLASSEN = [['alle', 'Alle'], ['pkw', 'Autos'], ['laster', 'Laster und Busse'], ['gelaende', 'Gelände'], ['ketten', 'Ketten'], ['spoiler', 'Mit Spoiler'], ['zwei', 'Zweiräder'], ['offen', 'Offen'], ['verrueckt', 'Verrückt']];
 })();

@@ -43,6 +43,8 @@
   ];
 
   KK.TEILE = [
+    // nur für Fahrzeuge mit dem Feld spoiler, siehe KK.teileFuer
+    { id: 'spoiler', name: 'Spoiler', info: 'Mehr Halt bei Tempo', basis: 140 },
     { id: 'motor', name: 'Motor', info: 'Mehr Kraft und Endtempo', basis: 190 },
     { id: 'reifen', name: 'Reifen', info: 'Mehr Halt am Hang', basis: 150 },
     { id: 'federung', name: 'Federung', info: 'Weichere Landungen', basis: 130 },
@@ -50,7 +52,13 @@
     { id: 'kreisel', name: 'Kreisel', info: 'Flinker in der Luft', basis: 110 },
   ];
   KK.MAX_STUFE = 8;
+  KK.teileFuer = (fz) => KK.TEILE.filter((t) => t.id !== 'spoiler' || fz.spoiler);
   KK.teilPreis = (fz, teil, stufe) => Math.round((teil.basis * fz.tuning * Math.pow(1.48, stufe)) / 10) * 10;
+
+  // Maße des Spoilers je Tuningstufe (y nach unten): Blattmitte X/Y, Länge b, Anzahl der Blätter. Er hält 3 Landungen aus.
+  KK.SPOILER_HALT = 3;
+  KK.WHEELIE = [12, 0.7]; // Drehschub ohne Spoiler in rad/s² und Winkel, ab dem er aufhört
+  KK.spoilerMass = ([x, y, , grund = 0.17], n) => ({ X: x - 0.08 - 0.012 * n, Y: y - grund - 0.034 * n, b: 0.5 + 0.045 * n, blaetter: 1 + (n >= 4) + (n >= 6) });
 
   // Fertige Fahrwerte aus Fahrzeug + Tuningstufen
   KK.werte = (fz, s = {}) => {
@@ -60,6 +68,7 @@
       grip: fz.grip * (1 + 0.07 * l('reifen')), federweg: fz.federweg * (1 + 0.06 * l('federung')),
       daempfung: 0.34 + 0.035 * l('federung'), tank: fz.tank * (1 + 0.1 * l('tank')),
       luft: fz.luft * (1 + 0.12 * l('kreisel')),
+      abtrieb: fz.spoiler ? 0.075 * l('spoiler') : 0, // Anpressdruck in g bei 20 m/s
     };
   };
 

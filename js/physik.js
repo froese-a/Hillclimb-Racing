@@ -21,7 +21,10 @@
 
   class Fahrt {
     constructor(strecke, fz, stufen) {
-      this.strecke = strecke; this.fz = fz; this.w = KK.werte(fz, stufen);
+      this.strecke = strecke; this.fz = fz; this.spoiler = stufen?.spoiler || 0;
+      // Spoiler: letzter Punkt der Hülle, bricht nach mehreren Landungen darauf für den Rest der Fahrt ab
+      this.huelle = [...fz.huelle]; this.spoilerSchaden = 0; this.spoilerWeg = false; this.spoilerFrei = 1; this.teil = null;
+      if (fz.spoiler) { const s = KK.spoilerMass(fz.spoiler, this.spoiler); this.spoilerPunkt = [s.X - s.b * 0.4, 0.08 + 0.13 * (s.blaetter - 1) - s.Y]; this.huelle.push(this.spoilerPunkt); } this.w = KK.werte(fz, stufen);
       this.w.kraft *= 0.45 + 0.55 * Math.min(1, strecke.g / 9.8); // bei wenig Schwerkraft würde sonst jedes Anfahren zum Überschlag
       this.boden = new Gelaende(strecke);
       this.m = fz.masse; this.I = fz.traegheit * fz.masse;
@@ -33,7 +36,7 @@
       this.d = 2 * this.w.daempfung * Math.sqrt(this.k * this.m / n);
       this.raeder = fz.raeder.map((r) => ({ ...r, c: 0, om: 0, phi: 0, kontakt: false, I: 0.045 * this.m * (r.r / 0.36) ** 2, schlupf: 0 }));
       this.sprit = 1; this.zeit = 0; this.weite = 0; this.korken = 0; this.saltos = 0; this.luft = 0; this.kannen = 0; this.maennchen = 0; this.bonus = 0;
-      this.luftZeit = 0; this.luftWinkel = 0; this.hinterZeit = 0; this.stillZeit = 0; this.stoss = 0;
+      this.luftZeit = 0; this.luftWinkel = 0; this.luftMax = 0; this.hinterZeit = 0; this.stillZeit = 0; this.stoss = 0;
       this.ende = null; this.ereignisse = [];
       this.dinge = []; this.gelegt = 14; this.kanneBei = 65; this.kanneNr = 0; this.gruppe = 0;
       this.legen(120);
@@ -112,6 +115,9 @@
         r.phi += r.om * dt;
       }
 
+      // Ohne Spoiler steigt die Front beim Gasgeben hoch. Der Schub lässt mit dem Winkel nach, damit man den Wheelie halten kann
+      if (this.spoilerWeg && gas && hinten) { const steil = this.a - Math.atan(b.steigung(this.x)); this.va += Math.max(0, 1 - Math.max(0, steil) / KK.WHEELIE[1]) * KK.WHEELIE[0] * Math.min(1, g / 9.8) * dt; }
+
       if (!boden) {
         if (gas) this.va += w.luft * dt; else if (bremse) this.va -= w.luft * dt;
         this.va *= 1 - 0.5 * dt;
@@ -119,38 +125,48 @@
       this.va = Math.max(-9, Math.min(9, this.va));
       const zug = 1 - 0.012 * dt * Math.hypot(this.vx, this.vy); this.vx *= zug; this.vy *= zug;
 
+      // Der Spoiler drückt das Fahrzeug mit dem Quadrat des Tempos an den Boden, aber nur solange es ihn berührt
+      if (boden && w.abtrieb && !this.spoilerWeg) { const q = w.abtrieb * g * Math.min(2, (tempo / 20) ** 2) * dt; this.vx += sin * q; this.vy -= cos * q; }
+
       // Karosserie gegen Boden
-      let auf = false;
-      for (const [px, py] of this.fz.huelle) {
+      let auf = false, spoilerAuf = false;
+      for (const p of this.huelle) {
+        const [px, py] = p;
         const rx = px * cos - py * sin, ry = px * sin + py * cos, X = this.x + rx, st = b.steigung(X), nl = 1 / Math.sqrt(1 + st * st);
         const t = (b.hoehe(X) - this.y - ry) * nl;
         if (t <= 0) continue;
         auf = true;
         const nx = -st * nl, ny = nl, vx = this.vx - this.va * ry, vy = this.vy + this.va * rx, vn = vx * nx + vy * ny;
         const rn = rx * ny - ry * nx, J = Math.max(0, (-1.15 * vn + Math.min(2.5, t * 14)) / (1 / this.m + (rn * rn) / this.I));
+        if (p === this.spoilerPunkt) { spoilerAuf = true; if (this.spoilerFrei > 0.3 && vn < -0.8 && !this.ende) this.spoilerSchaden += vn < -8 ? 2 : 1, this.melde('spoiler', { rest: KK.SPOILER_HALT - this.spoilerSchaden }); }
         if (vn < -3) this.stoss = Math.max(this.stoss, -vn);
         const tx = ny, ty = -nx, vt = vx * tx + vy * ty, rt = rx * ty - ry * tx;
         const Jt = Math.max(-0.35 * J, Math.min(0.35 * J, -vt / (1 / this.m + (rt * rt) / this.I)));
         this.schub(nx * J + tx * Jt, ny * J + ty * Jt, rx, ry);
       }
+      this.spoilerFrei = spoilerAuf ? 0 : this.spoilerFrei + dt;
+      if (this.spoilerSchaden >= KK.SPOILER_HALT && !this.spoilerWeg) {
+        const [px, py] = this.spoilerPunkt; this.spoilerWeg = true; this.huelle.pop();
+        this.teil = { x: this.x + px * cos - py * sin, y: this.y + px * sin + py * cos, a: this.a, vx: this.vx * 0.5 - 1, vy: Math.max(2.5, this.vy * 0.3 + 3), va: 5, fuss: this.fz.spoiler[1] - KK.spoilerMass(this.fz.spoiler, this.spoiler).Y };
+      }
       this.x += this.vx * dt; this.y += this.vy * dt; this.a += this.va * dt;
+      if (this.teil) this.fliege(this.teil, dt);
       this.weite = Math.max(this.weite, this.x - 3);
       if (this.x + 130 > this.gelegt) this.legen(this.x + 170);
       if (this.ende) return;
 
       // Kunststücke
-      if (!boden && !auf) { this.luftZeit += dt; this.luftWinkel += this.va * dt; }
-      else if (this.luftZeit > 0) {
-        const s = Math.floor((Math.abs(this.luftWinkel) + 1.1) / (2 * Math.PI));
-        if (boden) {
-          this.luft = Math.max(this.luft, this.luftZeit);
-          if (s > 0) { this.saltos += s; this.lohn(s > 1 ? `${s}-facher Salto` : 'Salto', 120 * s * s); }
-          else if (this.luftZeit > 1) this.lohn('Luftsprung', Math.round(this.luftZeit * 3) * 10);
-        }
-        this.luftZeit = this.luftWinkel = 0;
+      // Setzt nur die Karosserie auf, bleibt der Sprung offen: Fängt sich das Fahrzeug noch auf den Rädern, zählen alle vollen Drehungen
+      if (!boden && !auf) { this.luftZeit += dt; this.luftWinkel += this.va * dt; this.luftMax = Math.max(this.luftMax, Math.abs(this.luftWinkel)); }
+      else if (boden && this.luftZeit > 0) {
+        const runde = 2 * Math.PI, s = Math.max(Math.floor(this.luftMax / runde), Math.floor((Math.abs(this.luftWinkel) + 1.1) / runde));
+        this.luft = Math.max(this.luft, this.luftZeit);
+        if (s > 0) { this.saltos += s; this.lohn(s > 1 ? `${s}-facher Salto` : 'Salto', 120 * s * s); }
+        else if (this.luftZeit > 1) this.lohn('Luftsprung', Math.round(this.luftZeit * 3) * 10);
+        this.luftZeit = this.luftWinkel = this.luftMax = 0;
       }
       if (hinten && !vorn && this.vx > 1.5) { this.hinterZeit += dt; this.maennchen += dt; }
-      else if (vorn || !hinten) { if (this.hinterZeit > 1.2) this.lohn('Männchen', Math.round(this.hinterZeit * 2) * 10); this.hinterZeit = 0; }
+      else if (vorn || !hinten) { if (this.hinterZeit > 1.2) this.lohn('Wheelie', Math.round(this.hinterZeit * 2) * 10); this.hinterZeit = 0; }
 
       // Einsammeln
       for (const d of this.dinge) {
@@ -167,6 +183,14 @@
       const still = Math.hypot(this.vx, this.vy) < 0.35 && (this.sprit <= 0 || (auf && !boden));
       this.stillZeit = still ? this.stillZeit + dt : 0;
       if (this.stillZeit > 1.4) this.schluss(this.sprit <= 0 ? 'sprit' : 'liegt');
+    }
+
+    // Abgefallener Spoiler: fliegt, hüpft und bleibt am Hang liegen
+    fliege(q, dt) {
+      q.vy -= this.strecke.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.va * dt;
+      const h = this.boden.hoehe(q.x) + q.fuss; if (q.y >= h) return;
+      q.y = h; q.vy = Math.abs(q.vy) > 1 ? Math.abs(q.vy) * 0.35 : 0; q.vx *= 0.6; q.va *= 0.5;
+      if (!q.vy) { q.vx = q.va = 0; q.a = Math.atan(this.boden.steigung(q.x)); }
     }
 
     lohn(text, wert) { wert = Math.round((wert * this.strecke.wert) / 5) * 5; this.korken += wert; this.bonus += wert; this.melde('trick', { text, wert }); }

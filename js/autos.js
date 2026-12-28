@@ -165,9 +165,22 @@
     sport: { farbe: ['#ffe680', '#ffbd1c', '#d07d00'], sitz: [-0.12, 0.98], schulter: -0.2, schweller: 0.24,
       blech: [[-1.66, 0.3, 0.12], [-1.74, -0.34, 0.12], [-1.2, -0.5, 0.3], [-0.62, -0.84, 0.4], [0.12, -0.84, 0.4], [0.76, -0.33, 0.4], [1.66, -0.12, 0.35], [1.82, 0.3, 0.14]],
       scheiben: [[[-1.02, -0.36, 0.05], [-0.62, -0.7, 0.18], [-0.5, -0.71, 0.03], [-0.5, -0.34, 0.03]], [[-0.42, -0.34, 0.04], [-0.42, -0.72, 0.03], [0.08, -0.72, 0.16], [0.52, -0.31, 0.06]]], tueren: [-0.52, 0.5], licht: [1.52, -0.06], heck: [-1.68, -0.14],
-      extra(c) { poly(c, '#22262d', [[-1.8, -0.6], [-1.28, -0.66], [-1.28, -0.58], [-1.78, -0.52]]); linie(c, [[-1.5, -0.56], [-1.44, -0.4]], '#22262d', 0.06); poly(c, '#22262d', [[-0.72, -0.02], [-0.42, -0.08], [-0.5, 0.1], [-0.68, 0.1]]); voll(c, 'rgba(34,38,45,.92)', (c) => { c.moveTo(0.95, -0.27); c.lineTo(1.7, -0.08); c.lineTo(1.72, -0.02); c.lineTo(0.95, -0.17); }); } },
+      extra(c) { poly(c, '#22262d', [[-0.72, -0.02], [-0.42, -0.08], [-0.5, 0.1], [-0.68, 0.1]]); voll(c, 'rgba(34,38,45,.92)', (c) => { c.moveTo(0.95, -0.27); c.lineTo(1.7, -0.08); c.lineTo(1.72, -0.02); c.lineTo(0.95, -0.17); }); } },
   };
 
+  // Spoiler wächst mit der Tuningstufe n: höher und länger, ab 2 Endplatte, ab 4 zweites Blatt, ab 6 drittes, auf 8 mit Leuchtband
+  const spoiler = (c, sp, n, t) => {
+    const [x, y, farbe] = sp;
+    const { X, Y, b, blaetter } = KK.spoilerMass(sp, n);
+    for (const d of n >= 3 ? [-0.1, 0.12] : [0]) linie(c, [[x + d, y + 0.04], [X + d * 1.2, Y]], '#23282f', 0.055);
+    for (let i = 0; i < blaetter; i++) { const q = b * (1 - i * 0.2), yy = Y - i * 0.13, xx = X - i * 0.05; voll(c, farbe, (c) => { c.moveTo(xx + q * 0.5, yy + 0.05); c.quadraticCurveTo(xx + q * 0.45, yy - 0.04, xx, yy - 0.05); c.lineTo(xx - q * 0.5, yy - 0.12 - 0.006 * n); c.lineTo(xx - q * 0.48, yy - 0.04); c.quadraticCurveTo(xx, yy + 0.05, xx + q * 0.5, yy + 0.05); }); linie(c, [[xx + q * 0.36, yy - 0.015], [xx - q * 0.4, yy - 0.075]], 'rgba(255,255,255,.4)', 0.02); }
+    if (n >= 2) { const o = Y - 0.13 * blaetter - 0.02, l = X - b * 0.56; poly(c, '#23282f', [[l, o - 0.05], [l + 0.24, o], [l + 0.27, Y + 0.1], [l + 0.03, Y + 0.08]]); poly(c, farbe === '#22262d' || farbe === '#1b1f26' ? '#ffc42e' : farbe, [[l + 0.05, o + 0.02], [l + 0.19, o + 0.05], [l + 0.2, o + 0.11], [l + 0.06, o + 0.09]]); }
+    if (n >= 8) { const an = 0.55 + 0.45 * Math.sin(t * 6), l = X - b * 0.56, g = c.createRadialGradient(l, Y, 0, l, Y, 0.4); g.addColorStop(0, `rgba(255,60,50,${0.6 * an})`); g.addColorStop(1, 'rgba(255,60,50,0)'); kreis(c, l, Y, 0.4, g); linie(c, [[l, Y - 0.34], [l + 0.03, Y + 0.05]], `rgba(255,90,70,${an})`, 0.05); }
+  };
+  // Am Fahrzeug: nach jeder Landung darauf hängt er schiefer und wackelt
+  const spoilerAm = (c, f, t) => { const s = f.fz.spoiler, k = f.spoilerSchaden || 0; if (!s || f.spoilerWeg) return; c.save(); c.translate(s[0], s[1]); c.rotate(-k * 0.13 + (k ? Math.sin(t * 31) * 0.03 * k : 0)); c.translate(-s[0], -s[1]); spoiler(c, s, f.spoiler || 0, t); c.restore(); };
+  // Abgefallen: Ursprung ist die Blattmitte
+  KK.zeichneSpoiler = (c, f) => { const s = f.fz.spoiler, m = KK.spoilerMass(s, f.spoiler); c.save(); c.rotate(-f.teil.a); c.translate(-m.X, -m.Y); spoiler(c, s, f.spoiler, f.zeit); c.restore(); };
   const laufwerk = (c, f) => {
     const k = f.fz.kette, id = f.fz.id; if (k) kette(c, f.raeder.slice(k[0], k[1] + 1));
     f.raeder.forEach((r, i) => { if (k && i <= k[1]) return; c.save(); c.translate(r.x, -r.y - r.c); if (id === 'schneemobil') ski(c, r.r); else rad(c, r.r, f.fz.rad || id, r.phi); c.restore(); });
@@ -177,7 +190,7 @@
   const zeichneOffen = (c, f, A, gas, licht, figur) => {
     const t = f.zeit, [sx, sg, sy] = A.sitz, [lx, ly] = A.lenker, zitter = gas ? Math.sin(t * 70) * 0.008 : Math.sin(t * 28) * 0.004;
     c.save(); c.rotate(-f.a); if (licht) scheinwerfer(c, A.licht);
-    c.save(); c.translate(0, zitter); if (A.hinten) A.hinten(c, t, gas);
+    c.save(); c.translate(0, zitter); spoilerAm(c, f, t); if (A.hinten) A.hinten(c, t, gas);
     c.save(); c.beginPath(); c.rect(sx - 3, sy - 3, 6, 3 + 0.74 * sg); c.clip(); c.translate(sx, sy); c.scale(sg, sg); c.rotate(Math.max(-0.25, Math.min(0.25, (f.va || 0) * 0.07))); KK.zeichneFigur(c, figur, t, zustand(f), 1, gas); c.restore();
     const F = FIGUR[figur], x = sx - 0.02 * sg, y = sy + 0.44 * sg; linie(c, [[x, y], [(x + lx) / 2 - 0.03, Math.max(y, ly) + 0.1], [lx, ly]], F.stoff[1], 0.13 * sg); kreis(c, lx + 0.02, ly, 0.07 * sg, F.haut[0]);
     A.vorn(c, t, gas); c.restore(); laufwerk(c, f); if (A.ueber) A.ueber(c, t); c.restore();
@@ -218,7 +231,8 @@
     c.beginPath(); c.arc(sx + 0.44 * sg, A.schulter - 0.02, 0.15, 0, TAU); c.strokeStyle = '#0c1318'; c.lineWidth = 0.045; c.stroke();
     c.restore();
     for (const s of A.scheiben) { c.save(); c.beginPath(); eckig(c, s); c.clip(); const x = s[0][0]; poly(c, 'rgba(255,255,255,.2)', [[x + 0.1, 0], [x + 0.42, -1.5], [x + 0.58, -1.5], [x + 0.26, 0]]); poly(c, 'rgba(255,255,255,.13)', [[x + 0.32, 0], [x + 0.64, -1.5], [x + 0.7, -1.5], [x + 0.38, 0]]); c.restore(); c.beginPath(); eckig(c, s); c.strokeStyle = 'rgba(15,22,30,.75)'; c.lineWidth = 0.03; c.stroke(); }
-    if (A.extra && id !== 'transporter' && !A.frueh) A.extra(c);
+    if (A.extra && id !== 'transporter' && !A.frueh) A.extra(c, t, gas);
+    spoilerAm(c, f, t);
     // Die Figur lehnt sich aus dem offenen Fenster, der Unterarm liegt auf der Tür
     const neig = Math.max(-0.25, Math.min(0.25, (f.va || 0) * 0.07)), miene = zustand(f);
     c.save(); c.beginPath(); c.rect(sx - 2, -4, 4, 4 + A.schulter + 0.05); c.clip(); c.translate(sx, A.schulter - 0.27 * sg); c.scale(sg, sg); c.rotate(neig); KK.zeichneFigur(c, figur, t, miene, 1, gas); c.restore();
