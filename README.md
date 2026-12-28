@@ -6,6 +6,7 @@ Ein 2D-Fahrspiel mit Hügeln, Federung und Tuning für Handy und Computer. Eigen
 - **Steuern:** Pedale auf dem Touchscreen oder Pfeiltasten / A und D, Pause mit P.
 - **Umfang:** 57 Fahrzeuge (Autos, Laster, Gelände, Ketten, Zweiräder, Kurioses), 26 Strecken, 5 Figuren.
 - **Spoiler:** Elf sportliche Fahrzeuge haben einen. Er lässt sich tunen und fällt nach zehn Landungen darauf für den Rest der Fahrt ab.
+- **Spielstand:** im Browser. Mit dem [Games-Konto](https://github.com/froese-a/games#games-konto) (Figur-Symbol in der Werkstatt) zusätzlich im Konto und damit auf jedem Gerät.
 - **Balancing:** `js/daten.js`, `js/flotte.js` und `js/strecken.js` enthalten Fahrzeuge, Strecken, Preise, Tuning und Aufträge.
 - **Prüfen:** `node test/bot.js` lässt einen einfachen Fahrer alle Kombinationen fahren (dauert lange). Schneller geht es mit einer Strecke und einem Fahrzeug, zum Beispiel `node test/bot.js mond panzer`.
 
