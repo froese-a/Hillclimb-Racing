@@ -114,7 +114,7 @@
   const schluss = () => {
     modus = 'ende'; const d = Stand.d, s = d.strecken[fahrt.strecke.id], alt = rekordStart; buche(false);
     for (const a of erledigt) { d.konto += a.lohn; d.gesamt += a.lohn; const q = d.auftrag; q.stufen[a.id] = a.n + 1; const frei = AUFTRAEGE.filter((x) => !q.aktiv.includes(x.id)).sort((x, y) => (q.stufen[x.id] || 0) - (q.stufen[y.id] || 0)); q.aktiv[q.aktiv.indexOf(a.id)] = frei[0].id; }
-    Stand.sichern(); const extra = erledigt.reduce((t, a) => t + a.lohn, 0), rek = fahrt.weite > alt && alt > 0;
+    Stand.sichern(); anzeige(); const extra = erledigt.reduce((t, a) => t + a.lohn, 0), rek = fahrt.weite > alt && alt > 0;
     const zeilen = [['Strecke', `${zahl(Math.floor(fahrt.weite))} m`], ['Gesammelt', zahl(fahrt.korken - fahrt.bonus - etappen)], ['Kunststücke', zahl(fahrt.bonus)]]; if (etappen) zeilen.push(['Neue Etappen', zahl(etappen)]); if (extra) zeilen.push(['Aufträge', zahl(extra)]);
     karte({ sprit: 'Tank leer', kopf: 'Aufs Dach gefallen', liegt: 'Festgefahren' }[fahrt.ende], `<p>${rek ? '' : `Rekord auf ${fahrt.strecke.name}: ${zahl(s.rekord)} m`}</p>${rek ? `<p class="neu">Neuer Rekord, ${zahl(Math.floor(fahrt.weite) - alt)} m weiter</p>` : ''}<dl>${zeilen.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dt class="summe">Kronkorken</dt><dd class="summe">+${zahl(fahrt.korken + extra)}</dd></dl>${fahrt.spoilerWeg ? '<p>Dein Spoiler ist bei der nächsten Fahrt wieder dran.</p>' : ''}`, 'Nochmal fahren', rek ? 'rekord' : fahrt.ende);
   };
@@ -146,7 +146,7 @@
   const DT = 1 / 240;
   const anzeige = () => {
     const f = fahrt, n = (Math.floor(f.weite / KK.ETAPPE) + 1) * KK.ETAPPE;
-    $('weite').textContent = `${zahl(Math.floor(f.weite))} m`; $('etappe').textContent = `nächste Fahne ${zahl(n)} m`; $('lauf').textContent = zahl(f.korken);
+    $('weite').textContent = `${zahl(Math.floor(f.weite))} m`; $('etappe').textContent = `nächste Fahne ${zahl(n)} m`; $('lauf').textContent = zahl(Stand.d.konto + f.korken - gebucht); // Gesamtkonto samt dem, was noch nicht gutgeschrieben ist
     $('sprit').style.transform = `scaleX(${f.sprit})`; $('sprit').parentElement.classList.toggle('leer', f.sprit < 0.25); $('spritText').textContent = f.sprit <= 0 ? 'Tank leer' : f.sprit < 0.25 ? 'Sprit wird knapp' : 'Sprit';
   };
   const schritt = (dt) => {
