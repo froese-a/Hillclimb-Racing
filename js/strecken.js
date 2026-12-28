@@ -11,7 +11,9 @@
   const krater = (a, w, s) => (x) => { const p = x / w, i = Math.floor(p), f = (p - i - 0.5) * 2, q = Math.abs(f), t = 0.5 + 0.6 * hash(i + s * 33); return a * t * (q < 0.62 ? (q / 0.62) ** 2 - 1 + 0.35 : 0.35 * (1 - rampe(q, 0.62, 1))); };
   const wellen = (a, w, s) => (x) => a * Math.sin(x * w) * rampe(rausch(x / 28, s), -0.3, 0.4);
 
-  // [id, Name, Info, Preis, Schwerkraft, Halt, Zähigkeit, Länge bis zur doppelten Härte, ...Profile]
+  // Strecken mit wenig Schwerkraft kosten das Vierfache. Der Wert der Taler richtet sich nach dem Grundpreis.
+  const LEICHT = 4;
+  // [id, Name, Info, Grundpreis, Schwerkraft, Halt, Zähigkeit, Länge bis zur doppelten Härte, ...Profile]
   const L = [
     ['wueste', 'Glutdüne', 'Heißer Sand und viele Kakteen', 1500, 9.8, 0.9, 0.3, 850, duenen(4.6, 36, 21, 0.6), huegel(1.1, 11, 22)],
     ['herbst', 'Blätterwald', 'Buntes Laub, Kürbisse und eine Windmühle', 2600, 9.8, 0.95, 0.1, 850, huegel(7.4, 31, 23), huegel(1.8, 10.5, 24)],
@@ -35,5 +37,5 @@
     ['kosmos', 'Sternenstaub', 'Eine Bahn aus Kristall quer durchs All', 190000, 3.8, 1, 0, 900, bogen(5.4, 30, 60, 1.7), huegel(7, 60, 61)],
   ];
   for (const [id, name, info, preis, g, grip, zaeh, l, ...profile] of L)
-    KK.STRECKEN.push({ id, name, info, preis, g, grip, zaeh, wert: Math.round((1 + 3 * Math.pow(preis / 58000, 0.7)) * 20) / 20, hoehe: (x) => schwer(x, l) * profile.reduce((s, p) => s + p(x), 0) });
+    KK.STRECKEN.push({ id, name, info, preis: preis * (g < 9 ? LEICHT : 1), g, grip, zaeh, wert: Math.round((1 + 3 * Math.pow(preis / 58000, 0.7)) * 20) / 20, hoehe: (x) => schwer(x, l) * profile.reduce((s, p) => s + p(x), 0) });
 })();

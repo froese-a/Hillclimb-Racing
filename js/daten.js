@@ -44,13 +44,13 @@
 
   KK.TEILE = [
     // nur für Fahrzeuge mit dem Feld spoiler, siehe KK.teileFuer
-    { id: 'spoiler', name: 'Spoiler', info: 'Halt bei Tempo', basis: 140 },
-    { id: 'motor', name: 'Motor', info: 'Kraft und Endtempo', basis: 190 },
-    { id: 'reifen', name: 'Reifen', info: 'Mehr Halt am Hang', basis: 150 },
-    { id: 'druck', name: 'Anpressdruck', info: 'Klebt am Boden', basis: 140 },
-    { id: 'federung', name: 'Federung', info: 'Weichere Landungen', basis: 130 },
-    { id: 'tank', name: 'Tank', info: 'Reicht weiter', basis: 170 },
-    { id: 'kreisel', name: 'Kreisel', info: 'Flinker in der Luft', basis: 110 },
+    { id: 'spoiler', name: 'Spoiler', info: 'Halt bei Tempo', basis: 280 },
+    { id: 'motor', name: 'Motor', info: 'Kraft und Endtempo', basis: 380 },
+    { id: 'reifen', name: 'Reifen', info: 'Mehr Halt am Hang', basis: 300 },
+    { id: 'druck', name: 'Anpressdruck', info: 'Klebt am Boden', basis: 280 },
+    { id: 'federung', name: 'Federung', info: 'Weichere Landungen', basis: 260 },
+    { id: 'tank', name: 'Tank', info: 'Reicht weiter', basis: 340 },
+    { id: 'kreisel', name: 'Kreisel', info: 'Flinker in der Luft', basis: 220 },
   ];
   KK.MAX_STUFE = 8;
   KK.teileFuer = (fz) => KK.TEILE.filter((t) => t.id !== 'spoiler' || fz.spoiler);
@@ -96,7 +96,7 @@
       hoehe: (x) => schwer(x, 800) * (5.5 * rausch(x / 37, 7) + 1.3 * rausch(x / 9.5, 8) + 0.16 * Math.abs(Math.sin(x * 1.15)) * rampe(rausch(x / 25, 9), -0.2, 0.4)) },
     { id: 'firn', name: 'Firnfeld', info: 'Lange, glatte Anstiege unterm Gipfel', preis: 31000, g: 9.8, grip: 0.52, zaeh: 0, wert: 3,
       hoehe: (x) => schwer(x, 1000) * (13 * rausch(x / 58, 10) + 2.2 * rausch(x / 17, 11)) },
-    { id: 'wolke', name: 'Wolke Sieben', info: 'Wenig Schwerkraft, viel Watte', preis: 58000, g: 4.6, grip: 1.05, zaeh: 0.15, wert: 4,
+    { id: 'wolke', name: 'Wolke Sieben', info: 'Wenig Schwerkraft, viel Watte', preis: 232000, g: 4.6, grip: 1.05, zaeh: 0.15, wert: 4,
       hoehe: (x) => { const p = x / 24 + 0.4 * rausch(x / 60, 12), i = Math.floor(p), f = p - i;
         return schwer(x, 900) * ((2 + 2.8 * hash(i + 300)) * Math.pow(Math.sin(Math.PI * f), 1.6) + 5 * rausch(x / 75, 13)); } },
   ];
