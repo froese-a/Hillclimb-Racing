@@ -44,11 +44,12 @@
 
   KK.TEILE = [
     // nur für Fahrzeuge mit dem Feld spoiler, siehe KK.teileFuer
-    { id: 'spoiler', name: 'Spoiler', info: 'Mehr Halt bei Tempo', basis: 140 },
-    { id: 'motor', name: 'Motor', info: 'Mehr Kraft und Endtempo', basis: 190 },
+    { id: 'spoiler', name: 'Spoiler', info: 'Halt bei Tempo', basis: 140 },
+    { id: 'motor', name: 'Motor', info: 'Kraft und Endtempo', basis: 190 },
     { id: 'reifen', name: 'Reifen', info: 'Mehr Halt am Hang', basis: 150 },
+    { id: 'druck', name: 'Anpressdruck', info: 'Klebt am Boden', basis: 140 },
     { id: 'federung', name: 'Federung', info: 'Weichere Landungen', basis: 130 },
-    { id: 'tank', name: 'Tank', info: 'Längere Fahrt pro Füllung', basis: 170 },
+    { id: 'tank', name: 'Tank', info: 'Reicht weiter', basis: 170 },
     { id: 'kreisel', name: 'Kreisel', info: 'Flinker in der Luft', basis: 110 },
   ];
   KK.MAX_STUFE = 8;
@@ -68,6 +69,7 @@
       grip: fz.grip * (1 + 0.07 * l('reifen')), federweg: fz.federweg * (1 + 0.06 * l('federung')),
       daempfung: 0.34 + 0.035 * l('federung'), tank: fz.tank * (1 + 0.1 * l('tank')),
       luft: fz.luft * (1 + 0.12 * l('kreisel')),
+      druck: 0.07 * l('druck'), // Anpressdruck in g, bei jedem Tempo
       abtrieb: fz.spoiler ? 0.075 * l('spoiler') : 0, // Anpressdruck in g bei 20 m/s
     };
   };

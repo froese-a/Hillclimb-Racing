@@ -34,6 +34,7 @@
       const n = fz.raeder.length, last = (this.m * 9.8) / n;
       this.k = last / (0.3 * this.w.federweg);
       this.d = 2 * this.w.daempfung * Math.sqrt(this.k * this.m / n);
+      this.dZug = 2 * (0.55 + 0.04 * (stufen?.federung || 0)) * Math.sqrt(this.k * this.m / n); // beim Ausfedern viel stärker gedämpft, damit das Fahrzeug nach der Landung nur ein bisschen hochkommt
       this.raeder = fz.raeder.map((r) => ({ ...r, c: 0, om: 0, phi: 0, kontakt: false, I: 0.045 * this.m * (r.r / 0.36) ** 2, schlupf: 0 }));
       this.sprit = 1; this.zeit = 0; this.weite = 0; this.korken = 0; this.saltos = 0; this.luft = 0; this.kannen = 0; this.maennchen = 0; this.bonus = 0;
       this.luftZeit = 0; this.absprung = this.absprungA = 0; this.luftMax = 0; this.hinterZeit = 0; this.stillZeit = 0; this.stoss = 0;
@@ -100,7 +101,7 @@
           boden++; if (r.x < 0) hinten = true; else if (r.x > 0) vorn = true;
           const vhx = this.vx - this.va * ry, vhy = this.vy + this.va * rx, vn = vhx * nx + vhy * ny;
           const ueber = Math.max(0, tief - w.federweg);
-          let N = this.k * Math.min(tief, w.federweg) - this.d * vn + ueber * this.k * 9 - (ueber > 0 ? this.d * 1.6 * Math.min(0, vn) : 0);
+          let N = this.k * Math.min(tief, w.federweg) - (vn > 0 ? this.dZug : this.d) * vn + ueber * this.k * (vn > 0 ? 1.5 : 9) - (ueber > 0 ? this.d * 1.6 * Math.min(0, vn) : 0);
           N = Math.max(0, N);
           if (vn < -4 && r.c < 0.02) this.stoss = Math.max(this.stoss, -vn);
           const tx = ny, ty = -nx, vt = vhx * tx + vhy * ty, schlupf = vt - r.om * r.r;
@@ -128,6 +129,9 @@
       // Der Spoiler drückt das Fahrzeug mit dem Quadrat des Tempos an den Boden, aber nur solange es ihn berührt
       if (boden && w.abtrieb && !this.spoilerWeg) { const q = w.abtrieb * g * Math.min(2, (tempo / 20) ** 2) * dt; this.vx += sin * q; this.vy -= cos * q; }
 
+      // Der getunte Anpressdruck wirkt immer, solange Räder Kontakt haben, und zwar senkrecht zum Hang, damit er beim Klettern nicht bremst
+      if (boden && w.druck) { const st = b.steigung(this.x), nl = 1 / Math.sqrt(1 + st * st), q = w.druck * g * dt; this.vx += st * nl * q; this.vy -= nl * q; }
+
       // Karosserie gegen Boden
       let auf = false, spoilerAuf = false;
       for (const p of this.huelle) {
@@ -137,7 +141,7 @@
         if (t <= 0) continue;
         auf = true;
         const nx = -st * nl, ny = nl, vx = this.vx - this.va * ry, vy = this.vy + this.va * rx, vn = vx * nx + vy * ny;
-        const rn = rx * ny - ry * nx, J = Math.max(0, (-1.15 * vn + Math.min(2.5, t * 14)) / (1 / this.m + (rn * rn) / this.I));
+        const rn = rx * ny - ry * nx, J = Math.max(0, (-1.05 * vn + Math.min(1.5, t * 14)) / (1 / this.m + (rn * rn) / this.I));
         if (p === this.spoilerPunkt) { spoilerAuf = true; if (this.spoilerFrei > 0.5 && vn < -2 && !this.ende) this.spoilerSchaden += vn < -11 ? 2 : 1, this.melde('spoiler', { rest: KK.SPOILER_HALT - this.spoilerSchaden }); }
         if (vn < -3) this.stoss = Math.max(this.stoss, -vn);
         const tx = ny, ty = -nx, vt = vx * tx + vy * ty, rt = rx * ty - ry * tx;
