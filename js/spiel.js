@@ -30,11 +30,11 @@
       kam = ziel; return;
     }
     const v = Math.max(0, fahrt.vx), z = Math.min(w / 12.5, h / (q ? 10.4 : 12), 62) * (1 - Math.min(0.26, v * 0.011));
-    ziel = { x: fahrt.x + Math.min(2.2, v * 0.1), y: fahrt.y, z, ax: q ? 0.36 : 0.32, ay: 0.54 };
+    ziel = { x: fahrt.x + Math.min(2.2, v * 0.1), y: fahrt.y, z, ax: q ? 0.36 : 0.32, ay: 0.54, horizont: w > h ? 0.42 : 0.54 };
     if (w > h) freieSicht(ziel);
     if (!kam || kam.neu) { kam = ziel; return; }
     const f = (s) => 1 - Math.exp(-dt * s);
-    kam.x += (ziel.x - kam.x) * f(14); kam.y += (ziel.y - kam.y) * f(9); kam.z += (ziel.z - kam.z) * f(ziel.z < kam.z && w > h ? 5 : 1.6); kam.ax = ziel.ax; kam.ay += (ziel.ay - kam.ay) * f(5);
+    kam.x += (ziel.x - kam.x) * f(14); kam.y += (ziel.y - kam.y) * f(9); kam.z += (ziel.z - kam.z) * f(ziel.z < kam.z && w > h ? 5 : 1.6); kam.ax = ziel.ax; kam.horizont = ziel.horizont; kam.ay += (ziel.ay - kam.ay) * f(5);
   };
 
   // --- Werkstatt
@@ -180,7 +180,7 @@
     for (const p of staub) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 2 * dt; p.l -= dt * 1.8; } staub = staub.filter((p) => p.l > 0);
     kamera(dt); wackel *= Math.exp(-dt * 9);
   };
-  const male = () => { c.save(); if (wackel > 0.3) c.translate(0, Math.sin(uhr * 55) * wackel); KK.zeichneSzene(c, w, h, fahrt.strecke, fahrt.boden, kam, uhr, fahrt, { menue: modus === 'menue', gas: gas && fahrt.sprit > 0, staub, rekord: rekordStart, figur: Stand.d.figur }); c.restore(); };
+  const male = () => { c.save(); KK.zeichneSzene(c, w, h, fahrt.strecke, fahrt.boden, kam, uhr, fahrt, { menue: modus === 'menue', wackel: wackel > 0.3 ? Math.sin(uhr * 55) * wackel : 0, gas: gas && fahrt.sprit > 0, staub, rekord: rekordStart, figur: Stand.d.figur }); c.restore(); };
   const bildlauf = (t) => { requestAnimationFrame(bildlauf); const dt = Math.min(0.1, (t - letzte) / 1000 || 0); letzte = t; if (modus === 'fahrt') { langsam = Math.max(0, langsam + (dt > 0.024 ? 1 : -0.5)); if (langsam > 45 && schaerfe > 1.1) { schaerfe *= 0.8; langsam = 0; groesse(); } } if (modus === 'menue' && weit) return; if (modus !== 'pause') schritt(dt); male(); };
 
   document.querySelectorAll('.korken').forEach((el) => { const k = el.getContext('2d'); k.translate(33, 33); KK.zeichneTaler(k, 28, 2, false); });
