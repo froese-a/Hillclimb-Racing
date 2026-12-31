@@ -83,28 +83,29 @@
     $('warnung').hidden = Stand.speicherbar;
     zeigeInhalt(rollen);
   };
-  const oeffneMenue = () => { modus = 'menue'; Ton.stille(); $('hud').hidden = $('karte').hidden = true; $('menue').hidden = false; vorschau = Stand.d.fz; vorStrecke = Stand.d.strecke; weit = false; stelleHin(); zeigeMenue(true); };
-  const kaufe = (p) => { if (Stand.d.konto < p) return false; Stand.d.konto -= p; Ton.kauf(); return true; };
+  const oeffneMenue = () => { modus = 'menue'; $('hud').hidden = $('karte').hidden = true; $('menue').hidden = false; vorschau = Stand.d.fz; vorStrecke = Stand.d.strecke; weit = false; Ton.menue(finde(STRECKEN, vorStrecke)); stelleHin(); zeigeMenue(true); };
+  const kaufe = (p) => { if (Stand.d.konto < p) return false; Stand.d.konto -= p; return true; };
 
   $('menue').addEventListener('click', (e) => {
     const b = e.target.closest('button'), d = Stand.d; if (!b) return; Ton.start();
-    if (b.dataset.reiter) { reiter = b.dataset.reiter; if (vorschau !== d.fz || vorStrecke !== d.strecke) { vorschau = d.fz; vorStrecke = d.strecke; stelleHin(); } return zeigeMenue(true); }
+    if (b.dataset.reiter || b.dataset.klasse || 'weit' in b.dataset || b.dataset.strecke) Ton.klick();
+    if (b.dataset.reiter) { reiter = b.dataset.reiter; if (vorschau !== d.fz || vorStrecke !== d.strecke) { vorschau = d.fz; vorStrecke = d.strecke; Ton.menue(finde(STRECKEN, vorStrecke)); stelleHin(); } return zeigeMenue(true); }
     if ('weit' in b.dataset) { weit = !weit; return zeigeMenue(true); }
     if (b.dataset.klasse) { klasse = b.dataset.klasse; return zeigeMenue('anfang'); }
-    if (b.dataset.strecke) { vorStrecke = b.dataset.strecke; if (d.strecken[vorStrecke]) { d.strecke = vorStrecke; Stand.sichern(); } const zu = weit; weit = false; stelleHin(); return zeigeMenue(zu); }
-    if (b.dataset.fz) { vorschau = b.dataset.fz; if (d.fahrzeuge[vorschau]) { d.fz = vorschau; Stand.sichern(); } const zu = weit; weit = false; stelleHin(); return zeigeMenue(zu); }
-    if (b.dataset.figur) { d.figur = b.dataset.figur; Stand.sichern(); Ton.pieps(620, 0.1, 'triangle', 0.25, 880); return zeigeMenue(); }
-    if (b.dataset.teil) { const t = finde(TEILE, b.dataset.teil), s = d.fahrzeuge[d.fz], n = s[t.id] || 0; if (n < KK.MAX_STUFE && kaufe(KK.teilPreis(finde(FAHRZEUGE, d.fz), t, n))) { s[t.id] = n + 1; if (t.id === 'spoiler') fahrt.spoiler = n + 1; Stand.sichern(); zeigeMenue(); document.querySelector(`[data-teil=${t.id}]`)?.focus({ preventScroll: true }); } return; }
-    if (b.id === 'ton') { d.ton = !d.ton; Ton.setze(d.ton); Stand.sichern(); return zeigeMenue(); }
-    if (b.id === 'los') { if (!d.strecken[vorStrecke]) { if (!kaufe(finde(STRECKEN, vorStrecke).preis)) return; d.strecken[vorStrecke] = { rekord: 0, etappe: 0 }; d.strecke = vorStrecke; Stand.sichern(); return zeigeMenue(); }
-      if (!d.fahrzeuge[vorschau]) { if (!kaufe(finde(FAHRZEUGE, vorschau).preis)) return; d.fahrzeuge[vorschau] = {}; d.fz = vorschau; Stand.sichern(); return zeigeMenue(); } starte(); }
+    if (b.dataset.strecke) { vorStrecke = b.dataset.strecke; Ton.menue(finde(STRECKEN, vorStrecke)); if (d.strecken[vorStrecke]) { d.strecke = vorStrecke; Stand.sichern(); } const zu = weit; weit = false; stelleHin(); return zeigeMenue(zu); }
+    if (b.dataset.fz) { vorschau = b.dataset.fz; Ton.probe(finde(FAHRZEUGE, vorschau)); if (d.fahrzeuge[vorschau]) { d.fz = vorschau; Stand.sichern(); } const zu = weit; weit = false; stelleHin(); return zeigeMenue(zu); }
+    if (b.dataset.figur) { d.figur = b.dataset.figur; Stand.sichern(); Ton.figur(); return zeigeMenue(); }
+    if (b.dataset.teil) { const t = finde(TEILE, b.dataset.teil), s = d.fahrzeuge[d.fz], n = s[t.id] || 0; if (n < KK.MAX_STUFE && kaufe(KK.teilPreis(finde(FAHRZEUGE, d.fz), t, n))) { Ton.schraube(); s[t.id] = n + 1; if (t.id === 'spoiler') fahrt.spoiler = n + 1; Stand.sichern(); zeigeMenue(); document.querySelector(`[data-teil=${t.id}]`)?.focus({ preventScroll: true }); } return; }
+    if (b.id === 'ton') { d.ton = !d.ton; Ton.setze(d.ton); Ton.klick(); Stand.sichern(); return zeigeMenue(); }
+    if (b.id === 'los') { if (!d.strecken[vorStrecke]) { if (!kaufe(finde(STRECKEN, vorStrecke).preis)) return; Ton.kauf(); d.strecken[vorStrecke] = { rekord: 0, etappe: 0 }; d.strecke = vorStrecke; Stand.sichern(); return zeigeMenue(); }
+      if (!d.fahrzeuge[vorschau]) { if (!kaufe(finde(FAHRZEUGE, vorschau).preis)) return; Ton.kauf(); Ton.probe(finde(FAHRZEUGE, vorschau), 0.5); d.fahrzeuge[vorschau] = {}; d.fz = vorschau; Stand.sichern(); return zeigeMenue(); } starte(); }
   });
 
   // --- Fahrt
   const starte = () => {
-    const d = Stand.d; Ton.start(); Ton.setze(d.ton);
+    const d = Stand.d; Ton.setze(d.ton);
     fahrt = new Fahrt(finde(STRECKEN, d.strecke), finde(FAHRZEUGE, d.fz), d.fahrzeuge[d.fz]);
-    tacho.start(fahrt); modus = 'fahrt'; kam = null; staub = []; rest = 0; gebucht = 0; etappen = 0; erledigt = []; etappeStart = d.strecken[d.strecke].etappe; gas = bremse = false; pedale();
+    Ton.losfahren(fahrt.fz, fahrt.strecke); tacho.start(fahrt); modus = 'fahrt'; kam = null; staub = []; rest = 0; gebucht = 0; etappen = 0; erledigt = []; etappeStart = d.strecken[d.strecke].etappe; gas = bremse = false; pedale();
     $('menue').hidden = $('karte').hidden = true; $('hud').hidden = false; $('ruf').innerHTML = '';
     if (!d.gesamt) ruf('Rechts Gas, links Bremse. In der Luft drehst du damit.');
   };
@@ -112,21 +113,21 @@
   // Eingesammeltes sofort gutschreiben, damit beim Schließen der Seite nichts verloren geht
   const buche = (sichern = true) => { const d = Stand.d, s = d.strecken[fahrt.strecke.id], neu = fahrt.korken - gebucht; if (neu <= 0 && fahrt.weite <= s.rekord) return; d.konto += neu; d.gesamt += neu; gebucht = fahrt.korken; s.rekord = Math.max(s.rekord, Math.floor(fahrt.weite)); if (sichern) Stand.sichern(); };
   const ereignis = (e) => {
-    if (e.typ === 'korken') { kette = uhr - ketteZeit < 0.6 ? kette + 1 : 0; ketteZeit = uhr; Ton.korken(kette); }
+    if (e.typ === 'korken') { kette = uhr - ketteZeit < 0.6 ? kette + 1 : 0; ketteZeit = uhr; Ton.taler(kette, e.gross); }
     else if (e.typ === 'kanne') { Ton.kanne(); }
-    else if (e.typ === 'trick') { Ton.trick(); ruf(`${e.text} +${zahl(e.wert)}`); }
-    else if (e.typ === 'spoiler') { Ton.pieps(e.rest > 0 ? 240 : 160, 0.18, 'square', 0.16, 70); }
-    else if (e.typ === 'ende') { Ton.stille(); Ton.aus(); }
+    else if (e.typ === 'trick') { Ton.trick(e.text); ruf(`${e.text} +${zahl(e.wert)}`); }
+    else if (e.typ === 'spoiler') { Ton.spoiler(e.rest); }
+    else if (e.typ === 'ende') { Ton.ende(e.grund); }
   };
   const pruefe = () => {
     const d = Stand.d, s = d.strecken[fahrt.strecke.id], n = Math.floor(fahrt.weite / KK.ETAPPE);
-    while (s.etappe < n) { s.etappe++; const l = KK.etappenLohn(fahrt.strecke, s.etappe); fahrt.korken += l; etappen += l; Ton.trick(); ruf(`Etappe ${s.etappe * KK.ETAPPE} m +${zahl(l)}`); buche(); }
-    for (const a of aktive()) if (!erledigt.some((q) => q.id === a.id) && Math.max(fahrt[a.feld], a.feld === 'luft' ? fahrt.luft : 0) >= a.soll) { erledigt.push(a); ruf(`Auftrag geschafft +${zahl(a.lohn)}`); }
+    while (s.etappe < n) { s.etappe++; const l = KK.etappenLohn(fahrt.strecke, s.etappe); fahrt.korken += l; etappen += l; Ton.etappe(); ruf(`Etappe ${s.etappe * KK.ETAPPE} m +${zahl(l)}`); buche(); }
+    for (const a of aktive()) if (!erledigt.some((q) => q.id === a.id) && Math.max(fahrt[a.feld], a.feld === 'luft' ? fahrt.luft : 0) >= a.soll) { erledigt.push(a); Ton.auftrag(); ruf(`Auftrag geschafft +${zahl(a.lohn)}`); }
   };
   const schluss = () => {
     modus = 'ende'; const d = Stand.d, s = d.strecken[fahrt.strecke.id], alt = rekordStart; buche(false);
     for (const a of erledigt) { d.konto += a.lohn; d.gesamt += a.lohn; const q = d.auftrag; q.stufen[a.id] = a.n + 1; const frei = AUFTRAEGE.filter((x) => !q.aktiv.includes(x.id)).sort((x, y) => (q.stufen[x.id] || 0) - (q.stufen[y.id] || 0)); q.aktiv[q.aktiv.indexOf(a.id)] = frei[0].id; }
-    Stand.sichern(); anzeige(); const extra = erledigt.reduce((t, a) => t + a.lohn, 0), rek = fahrt.weite > alt && alt > 0;
+    Stand.sichern(); anzeige(); const extra = erledigt.reduce((t, a) => t + a.lohn, 0), rek = fahrt.weite > alt && alt > 0; Ton.ergebnis(rek);
     const zeilen = [['Strecke', `${zahl(Math.floor(fahrt.weite))} m`], ['Gesammelt', zahl(fahrt.korken - fahrt.bonus - etappen)], ['Kunststücke', zahl(fahrt.bonus)]]; if (etappen) zeilen.push(['Neue Etappen', zahl(etappen)]); if (extra) zeilen.push(['Aufträge', zahl(extra)]);
     karte({ sprit: 'Tank leer', kopf: 'Aufs Dach gefallen', liegt: 'Festgefahren' }[fahrt.ende], `<p>${rek ? '' : `Rekord auf ${fahrt.strecke.name}: ${zahl(s.rekord)} m`}</p>${rek ? `<p class="neu">Neuer Rekord, ${zahl(Math.floor(fahrt.weite) - alt)} m weiter</p>` : ''}<dl>${zeilen.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dt class="summe">Taler</dt><dd class="summe">+${zahl(fahrt.korken + extra)}</dd></dl>${fahrt.spoilerWeg ? '<p>Dein Spoiler ist bei der nächsten Fahrt wieder dran.</p>' : ''}`, 'Nochmal fahren', rek ? 'rekord' : fahrt.ende);
   };
@@ -134,10 +135,12 @@
   const karte = (titel, text, knopf, art) => { const g = $('kFigur').getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); portraet(g, Stand.d.figur, 220, 220, art === 'kopf' ? 'schreck' : art === 'rekord' ? 'jubel' : 'froh'); $('kSpruch').textContent = `„${finde(FIGUREN, Stand.d.figur).sprueche[art]}“`; $('kTitel').textContent = titel; $('kText').innerHTML = text; $('kWeiter').textContent = knopf; $('karte').hidden = false; $('kWeiter').focus({ preventScroll: true }); };
   const pausiere = () => { if (modus !== 'fahrt') return; modus = 'pause'; gas = bremse = false; finger.clear(); tasten.clear(); pedale(); Ton.stille(); buche(); karte('Pause', `<p>${fahrt.strecke.name}, ${zahl(fahrt.weite)} m. Die gesammelten Taler sind schon sicher.</p>`, 'Weiterfahren', 'pause'); };
   $('pause').addEventListener('click', pausiere);
-  const weiter = () => { Ton.start(); if (modus === 'pause') { $('karte').hidden = true; modus = 'fahrt'; } else if (modus === 'ende') los(); };
+  const weiter = () => { Ton.start(); if (modus === 'pause') { $('karte').hidden = true; modus = 'fahrt'; Ton.weiter(); } else if (modus === 'ende') los(); };
   const los = () => { starte(); };
   $('kWeiter').addEventListener('click', weiter); $('kMenue').addEventListener('click', oeffneMenue);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { pausiere(); Ton.stille(); } }); addEventListener('blur', pausiere);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pausiere(); Ton.schlafe(); } else Ton.wache(); });
+  for (const n of ['touchend', 'click', 'keydown']) addEventListener(n, () => Ton.start(), { capture: true, passive: true }); // weckt den Ton beim ersten Antippen und nach Unterbrechungen
+  addEventListener('blur', pausiere);
   addEventListener('pagehide', () => { if (modus === 'fahrt') buche(); });
 
   // --- Eingabe: mehrere Finger gleichzeitig, dazu Tastatur
@@ -171,12 +174,12 @@
       while (rest >= DT) { fahrt.schritt(DT, gas, bremse); rest -= DT; }
       for (const e of fahrt.ereignisse.splice(0)) ereignis(e);
       if (fahrt.stoss > 4) { Ton.stoss(fahrt.stoss); if (!ruhig) wackel = Math.min(9, fahrt.stoss * 0.8); } fahrt.stoss = 0;
-      const a = fahrt.raeder[0]; if (!fahrt.ende) Ton.motor(Math.min(1.3, Math.abs(a.om * a.r) / fahrt.w.vmax), gas && fahrt.sprit > 0, fahrt.fz.masse);
+      Ton.fahre(fahrt, tacho.dreh, tacho.gang, gas);
       for (const r of fahrt.raeder) if (r.kontakt && (r.schlupf > 1.2 || Math.random() < fahrt.vx * 0.012) && staub.length < 50) { const s = Math.sin(fahrt.a), k = Math.cos(fahrt.a); staub.push({ x: fahrt.x + r.x * k - r.y * s - 0.1, y: fahrt.y + r.x * s + r.y * k - r.r * 0.9, vx: -1 - Math.random() * 1.5, vy: 0.6 + Math.random() * 1.4, r: 0.09 + Math.random() * 0.12, l: 1 }); }
       if (!fahrt.ende) pruefe(); anzeige(dt);
       if (uhr - gesichert > 5) { gesichert = uhr; buche(); }
       if (fahrt.ende && fahrt.zeit - fahrt.endeZeit > 1.1) schluss();
-    } else if (modus === 'menue') fahrt.zeit += ruhig ? 0 : dt;
+    } else if (modus === 'menue') { fahrt.zeit += ruhig ? 0 : dt; Ton.menueTakt(); }
     for (const p of staub) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 2 * dt; p.l -= dt * 1.8; } staub = staub.filter((p) => p.l > 0);
     kamera(dt); wackel *= Math.exp(-dt * 9);
   };
