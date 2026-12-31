@@ -28,14 +28,21 @@
       text(c, 'E', x - 13, y + 17, 9, '#fff'); text(c, 'F', x + 13, y + 17, 9, '#fff');
       text(c, 'x 1000', UHR.dreh[0], UHR.dreh[1] - 15, 7.5, '#a9bcc6'); text(c, 'km/h', UHR.tempo[0], UHR.tempo[1] + 38, 9, '#a9bcc6'); text(c, 'U/min', UHR.dreh[0], UHR.dreh[1] + 38, 9, '#a9bcc6');
     }
+    // Gang und Drehzahl, auch für den Motorklang. Läuft deshalb auch im Hochformat mit
+    rechne(f, gas, dt) {
+      const rad = Math.max(...f.raeder.map((q) => (q.a > 0 ? Math.abs(q.om * q.r) : 0))) / f.w.vmax, an = f.sprit > 0 && !f.ende;
+      while (this.gang < 5 && rad > GANG[this.gang]) this.gang++; while (this.gang > 1 && rad < GANG[this.gang - 1] - 0.05) this.gang--;
+      const unten = GANG[this.gang - 1] * 0.55, soll = an ? Math.min(7600, 900 + 6300 * Math.max(0, (rad - unten) / (GANG[this.gang] - unten)) + (gas ? 500 : 0)) : 0;
+      const w = (s) => 1 - Math.exp(-dt * s);
+      this.dreh += (soll - this.dreh) * w(12);
+    }
     zeige(f, gas, dt) {
+      this.rechne(f, gas, dt);
       const el = this.el, b = el.clientWidth; if (!b) return; // im Hochformat ausgeblendet
       const r = Math.min(2, devicePixelRatio || 1), W = Math.round(b * r), Hoehe = Math.round((W * H) / B), stand = `${W}/${this.max}/${document.fonts?.status}`;
       if (stand !== this.stand) { this.stand = stand; el.width = W; el.height = Hoehe; this.hintergrund(W, Hoehe); }
-      const rad = Math.max(...f.raeder.map((q) => (q.a > 0 ? Math.abs(q.om * q.r) : 0))) / f.w.vmax, an = f.sprit > 0 && !f.ende;
-      while (this.gang < 5 && rad > GANG[this.gang]) this.gang++; while (this.gang > 1 && rad < GANG[this.gang - 1] - 0.05) this.gang--;
-      const unten = GANG[this.gang - 1] * 0.55, soll = an ? Math.min(7600, 900 + 6300 * Math.max(0, (rad - unten) / (GANG[this.gang] - unten)) + (gas ? 500 : 0)) : 0, w = (s) => 1 - Math.exp(-dt * s);
-      this.dreh += (soll - this.dreh) * w(12); this.tempo += (Math.hypot(f.vx, f.vy) * 3.6 - this.tempo) * w(14); this.tank += (f.sprit - this.tank) * w(8);
+      const w = (s) => 1 - Math.exp(-dt * s);
+      this.tempo += (Math.hypot(f.vx, f.vy) * 3.6 - this.tempo) * w(14); this.tank += (f.sprit - this.tank) * w(8);
       const c = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hoehe); c.drawImage(this.grund, 0, 0); c.scale(W / B, W / B);
       zeiger(c, UHR.dreh, this.dreh / 8000); zeiger(c, UHR.tempo, this.tempo / this.max); zeiger(c, UHR.tank, this.tank);
       text(c, Math.round(this.dreh / 50) * 50, UHR.dreh[0], UHR.dreh[1] + 23, 15, '#fff'); text(c, Math.round(this.tempo), UHR.tempo[0], UHR.tempo[1] + 22, 19, '#fff');

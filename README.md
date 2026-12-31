@@ -10,7 +10,7 @@ Ein 2D-Fahrspiel mit Hügeln, Federung und Tuning für Handy und Computer. Eigen
 - **Tuning:** Motor, Reifen, Anpressdruck, Federung, Tank und Kreisel für jedes Fahrzeug, je acht Stufen. Alle Stufen gehören zum Spielstand.
 - **Spielstand:** im Browser. Mit dem [Games-Konto](https://github.com/froese-a/games#games-konto) (Figur-Symbol in der Werkstatt) zusätzlich im Konto und damit auf jedem Gerät.
 - **Balancing:** `js/daten.js`, `js/flotte.js` und `js/strecken.js` enthalten Fahrzeuge, Strecken, Preise, Tuning und Aufträge.
-- **Prüfen:** `node test/bot.js` lässt einen einfachen Fahrer alle Kombinationen fahren (dauert lange). Schneller geht es mit einer Strecke und einem Fahrzeug, zum Beispiel `node test/bot.js mond panzer`.
+- **Prüfen:** `node test/bot.js` lässt einen einfachen Fahrer alle Kombinationen fahren (dauert lange). Schneller geht es mit einer Strecke und einem Fahrzeug, zum Beispiel `node test/bot.js mond panzer`. `node test/klang.js` rechnet alle Klänge durch.
 
 | Datei | Inhalt |
 | --- | --- |
@@ -22,6 +22,7 @@ Ein 2D-Fahrspiel mit Hügeln, Federung und Tuning für Handy und Computer. Eigen
 | `js/bild.js` | Landschaften |
 | `js/streckenbild.js` | Aussehen der weiteren Strecken |
 | `js/tacho.js` | Drehzahl, Tempo und Tank im Querformat |
-| `js/ton.js` | Geräusche |
+| `js/klang.js` | Klangerzeugung: Motoren, Effekte, Umgebung je Strecke |
+| `js/ton.js` | Wiedergabe und Mischung der Klänge |
 | `js/stand.js` | Spielstand |
 | `js/spiel.js` | Werkstatt, Eingabe, Ablauf |
